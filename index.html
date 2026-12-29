@@ -2213,6 +2213,123 @@
                 font-size: clamp(4.2rem, 16vw, 6.2rem);
             }
         }
+        /* MINI TUTO PREMIÈRE VISITE (ONBOARDING) */
+        .tour-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: rgba(5, 8, 17, 0.78);
+            backdrop-filter: blur(10px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .tour-overlay.open {
+            display: flex;
+        }
+        .tour-card {
+            width: 100%;
+            max-width: 460px;
+            background: rgba(11, 17, 32, 0.94);
+            border: 1px solid var(--accent);
+            box-shadow: 0 0 36px var(--accent-glow), 0 20px 60px rgba(0, 0, 0, 0.7);
+            border-radius: 18px;
+            padding: 22px 24px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            color: var(--text-main);
+        }
+        .tour-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .tour-step-badge {
+            font-size: 0.7rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--accent);
+            background: var(--accent-subtle);
+            border: 1px solid var(--border-glass);
+            padding: 3px 10px;
+            border-radius: 99px;
+        }
+        .tour-skip-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            cursor: pointer;
+        }
+        .tour-skip-btn:hover { color: var(--text-main); }
+        .tour-icon {
+            font-size: 2.3rem;
+            line-height: 1;
+        }
+        .tour-title {
+            font-size: 1.18rem;
+            font-weight: 800;
+            line-height: 1.25;
+        }
+        .tour-desc {
+            font-size: 0.86rem;
+            line-height: 1.55;
+            color: var(--text-secondary);
+        }
+        .tour-desc strong {
+            color: var(--accent);
+        }
+        .tour-dots {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            margin-top: 2px;
+        }
+        .tour-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 99px;
+            background: rgba(255, 255, 255, 0.16);
+            transition: all 0.2s;
+        }
+        .tour-dot.active {
+            width: 22px;
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent-glow);
+        }
+        .tour-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-top: 4px;
+        }
+        .tour-btn-prev {
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-main);
+            border-radius: 10px;
+            padding: 9px 14px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .tour-btn-next {
+            flex: 1;
+            background: var(--accent);
+            border: none;
+            color: #04121d;
+            border-radius: 10px;
+            padding: 10px 16px;
+            font-size: 0.86rem;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 0 16px var(--accent-glow);
+        }
+        .tour-btn-next:hover { filter: brightness(1.08); }
     </style>
 </head>
 <body class="mode-bg">
@@ -2240,6 +2357,7 @@
                 <span>🕒 <strong class="cur-time" id="clock-now">--:--</strong></span>
                 <span class="end-time">🏁 Fin: <strong id="clock-end">--:--</strong></span>
             </div>
+            <span class="link-subtle" onclick="openOnboardingTour()" title="Revoir le guide rapide">? Tuto</span>
             <span class="link-subtle" onclick="resetBentoLayout()" title="Réinitialiser la taille des Bentos">↺ Reset Bento</span>
             <span class="link-subtle" onclick="resetDayStats()">Remettre les stats à zéro</span>
         </div>
@@ -4980,6 +5098,92 @@
 
     updateUI();
     secondInterval = setInterval(tick, 1000);
+</script>
+
+<!-- MINI TUTO PREMIÈRE VISITE -->
+<div class="tour-overlay" id="tourOverlay">
+    <div class="tour-card">
+        <div class="tour-top">
+            <span class="tour-step-badge" id="tourStepBadge">ÉTAPE 1 / 4</span>
+            <button class="tour-skip-btn" onclick="closeOnboardingTour()">Passer ✕</button>
+        </div>
+        <div class="tour-icon" id="tourIcon">🚂</div>
+        <div class="tour-title" id="tourTitle">Train Pomodoro & Duel en direct</div>
+        <div class="tour-desc" id="tourDesc"></div>
+        <div class="tour-dots" id="tourDots"></div>
+        <div class="tour-footer">
+            <button class="tour-btn-prev" id="tourBtnPrev" onclick="stepOnboardingTour(-1)">← Précédent</button>
+            <button class="tour-btn-next" id="tourBtnNext" onclick="stepOnboardingTour(1)">Suivant →</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const TOUR_STEPS = [
+        {
+            icon: '🚂',
+            title: 'Train Pomodoro & Duel Focus vs Pause',
+            desc: 'Construis ton cycle en boucle (ex: <strong>35-5-20-10</strong>) avec <strong>+ Wagon</strong> et active <strong>🔔5m</strong> pour un carillon aux 5 dernières minutes.<br><br>Pendant que tu bosses, ton <strong>⚡ Focus attaque la Pause</strong> sur la barre de duel en temps réel !'
+        },
+        {
+            icon: '🎵',
+            title: 'Musique, Playlists & Artistes YouTube',
+            desc: 'Colle un lien YouTube, une playlist ou un artiste (ex: <strong>@lerappeurdamso</strong>, <strong>@Theodorabosslady</strong>) dans la barre du bas :<br><br>Fleucus extrait automatiquement <strong>tous ses albums/singles</strong> et les lance en aléatoire.'
+        },
+        {
+            icon: '🎨',
+            title: 'Fonds d’écran, Polices & Couleur Auto',
+            desc: 'Clique sur <strong>⚙️</strong> pour mettre un <strong>GIF / image</strong> en fond, sauvegarder tes presets de fond et choisir ta police (dont <strong>Japonaise Waifu 🌸</strong>).<br><br>La couleur d’accentuation s’adapte toute seule à ton fond ou ta musique.'
+        },
+        {
+            icon: '📐',
+            title: 'Bentos sur mesure & Plein écran',
+            desc: '• <strong>Glisse entre les tuiles</strong> pour redimensionner chaque Bento (paysage & portrait).<br>• <strong>Clique sur le gros chrono</strong> pour l’afficher en plein écran.<br>• Passe en <strong>Mode Vrai/Faux</strong> (touches <strong>← → ↑ ↓</strong>) pour tes QCMs !'
+        }
+    ];
+
+    let tourStepIdx = 0;
+
+    function renderOnboardingTour() {
+        const s = TOUR_STEPS[tourStepIdx];
+        document.getElementById('tourStepBadge').textContent = `ÉTAPE ${tourStepIdx + 1} / ${TOUR_STEPS.length}`;
+        document.getElementById('tourIcon').textContent = s.icon;
+        document.getElementById('tourTitle').textContent = s.title;
+        document.getElementById('tourDesc').innerHTML = s.desc;
+
+        const dotsEl = document.getElementById('tourDots');
+        dotsEl.innerHTML = TOUR_STEPS.map((_, i) => `<div class="tour-dot${i === tourStepIdx ? ' active' : ''}"></div>`).join('');
+
+        const btnPrev = document.getElementById('tourBtnPrev');
+        const btnNext = document.getElementById('tourBtnNext');
+        btnPrev.style.visibility = tourStepIdx === 0 ? 'hidden' : 'visible';
+        btnNext.textContent = tourStepIdx === TOUR_STEPS.length - 1 ? "C'est parti 🚀" : 'Suivant →';
+    }
+
+    function openOnboardingTour() {
+        tourStepIdx = 0;
+        renderOnboardingTour();
+        document.getElementById('tourOverlay').classList.add('open');
+    }
+
+    function closeOnboardingTour() {
+        document.getElementById('tourOverlay').classList.remove('open');
+        localStorage.setItem('fleucus_tour_done', '1');
+    }
+
+    function stepOnboardingTour(delta) {
+        if (tourStepIdx + delta >= TOUR_STEPS.length) {
+            closeOnboardingTour();
+            return;
+        }
+        tourStepIdx = Math.max(0, tourStepIdx + delta);
+        renderOnboardingTour();
+    }
+
+    // Lancement automatique uniquement à la première visite
+    if (!localStorage.getItem('fleucus_tour_done')) {
+        setTimeout(openOnboardingTour, 450);
+    }
 </script>
 
 </body>
