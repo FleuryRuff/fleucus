@@ -2496,6 +2496,12 @@
                     <button class="btn-yt-tool btn-icon-only" onclick="openPresetModal()" title="Paramètres Qualité & Presets YouTube">⚙️</button>
                 </div>
 
+                <!-- EMPLACEMENT LECTEUR SPOTIFY INTÉGRÉ -->
+                <div id="spotify-player-wrap" style="display:none; position:relative; margin-bottom:6px; border-radius:12px; overflow:hidden; flex-shrink:0; border:1px solid var(--border-glass); background:rgba(0,0,0,0.45);">
+                    <button onclick="closeSpotifyPlayer()" title="Fermer le lecteur Spotify" style="position:absolute; top:6px; right:6px; z-index:5; background:rgba(0,0,0,0.72); border:1px solid rgba(255,255,255,0.2); color:#fff; border-radius:99px; width:22px; height:22px; font-size:0.7rem; cursor:pointer; display:flex; align-items:center; justify-content:center;">✕</button>
+                    <iframe id="spotify-embed-iframe" style="border-radius:12px; display:block;" width="100%" height="152" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+                </div>
+
                 <!-- EMPLACEMENT DE L'IFRAME EN MODE CARTE -->
                 <div id="yt-slot-bento"></div>
 
@@ -3508,6 +3514,16 @@
         if (!urlOrText) return null;
         let text = urlOrText.trim();
 
+        // Détection lien ou URI Spotify (track, playlist, album, artist, episode, show)
+        const spUrlMatch = text.match(/open\.spotify\.com\/(?:intl-[a-z]+\/)?(track|album|playlist|artist|episode|show)\/([a-zA-Z0-9]+)/i);
+        if (spUrlMatch) {
+            return { type: 'spotify', spType: spUrlMatch[1].toLowerCase(), spId: spUrlMatch[2], rawUrl: `https://open.spotify.com/${spUrlMatch[1].toLowerCase()}/${spUrlMatch[2]}` };
+        }
+        const spUriMatch = text.match(/^spotify:(track|album|playlist|artist|episode|show):([a-zA-Z0-9]+)$/i);
+        if (spUriMatch) {
+            return { type: 'spotify', spType: spUriMatch[1].toLowerCase(), spId: spUriMatch[2], rawUrl: `https://open.spotify.com/${spUriMatch[1].toLowerCase()}/${spUriMatch[2]}` };
+        }
+
         // Si l'utilisateur saisit directement @handle (ex: @LofiGirl)
         if (/^@[a-zA-Z0-9_\-\.]+$/.test(text)) {
             return { type: 'channel', handle: text.substring(1) };
@@ -3560,7 +3576,49 @@
         if (!text) return false;
         const trimmed = text.trim();
         if (/^@[a-zA-Z0-9_\-\.]+$/.test(trimmed)) return true;
+        if (/open\.spotify\.com\/|^spotify:/i.test(trimmed)) return true;
         return /(?:youtu\.be\/|youtube\.com\/)/i.test(trimmed);
+    }
+
+    function closeSpotifyPlayer() {
+        const wrap = document.getElementById('spotify-player-wrap');
+        const frame = document.getElementById('spotify-embed-iframe');
+        if (frame) frame.src = '';
+        if (wrap) wrap.style.display = 'none';
+    }
+
+    async function loadSpotifyPlayer(parsed) {
+        // Met YouTube en pause pour éviter le double son
+        sendYtCommand('pauseVideo');
+        state.isVideoPlaying = false;
+
+        const wrap = document.getElementById('spotify-player-wrap');
+        const frame = document.getElementById('spotify-embed-iframe');
+        if (!wrap || !frame) return;
+
+        const height = (parsed.spType === 'track' || parsed.spType === 'episode') ? 80 : 152;
+        frame.height = String(height);
+        frame.src = `https://open.spotify.com/embed/${parsed.spType}/${parsed.spId}?utm_source=generator&theme=0`;
+        wrap.style.display = 'block';
+
+        currentVideoUrl = parsed.rawUrl;
+        localStorage.setItem('flocus_cur_video', currentVideoUrl);
+        showToast(`🎧 Spotify (${parsed.spType}) chargé !`);
+
+        // Extraction couleur auto-adaptative depuis la pochette Spotify via oEmbed
+        const mode = localStorage.getItem('flocus_accent_mode') || 'auto';
+        const bgType = localStorage.getItem('flocus_bg_type') || 'youtube';
+        if (mode === 'auto' && bgType === 'youtube') {
+            try {
+                const r = await fetch(`https://open.spotify.com/oembed?url=${encodeURIComponent(parsed.rawUrl)}`);
+                if (r.ok) {
+                    const data = await r.json();
+                    if (data && data.thumbnail_url) {
+                        extractDominantColorFromImg(data.thumbnail_url, (hex) => applyAccentColor(hex));
+                    }
+                }
+            } catch (e) {}
+        }
     }
 
     // Résolution automatique d'une chaîne @handle (Releases YouTube Music en priorité, sinon Uploads UU)
@@ -3591,6 +3649,19 @@
     async function changeYtVideo(urlOrId, forcePlayNow = true, recordHistory = true) {
         let parsed = parseYtInput(urlOrId);
         if (!parsed) return;
+
+        // Gestion native des liens Spotify (track, playlist, album, artist, episode, show)
+        if (parsed.type === 'spotify') {
+            if (recordHistory && currentVideoUrl && currentVideoUrl !== urlOrId) {
+                playedHistory.push(currentVideoUrl);
+                if (playedHistory.length > 25) playedHistory.shift();
+            }
+            await loadSpotifyPlayer(parsed);
+            return;
+        }
+
+        // Si on lance YouTube, on ferme automatiquement le lecteur Spotify
+        closeSpotifyPlayer();
 
         // Si c'est un lien de chaîne @handle : détection auto Releases YouTube Music ou Uploads
         if (parsed.type === 'channel') {
