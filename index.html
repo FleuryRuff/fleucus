@@ -1,0 +1,4986 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>Fleucus • Deep Work Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Orbitron:wght@500;700;800&family=Playfair+Display:wght@500;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --font-ui: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+            /* PALETTE BLEU NUIT & CYAN GLACIER */
+            --bg-night: #050811;
+            /* Bento ultra-translucide (calibré à 65% d'opacité) : verre fumé très fin */
+            --bg-surface: rgba(8, 14, 28, 0.28);
+            --bg-surface-solid: #091020;
+            --bg-card: rgba(13, 22, 42, 0.25);
+            --bg-card-hover: rgba(20, 32, 60, 0.40);
+            --border-glass: rgba(56, 189, 248, 0.25);
+            --border-subtle: rgba(255, 255, 255, 0.12);
+            --border-active: rgba(56, 189, 248, 0.65);
+            
+            /* ACCENT CYAN GLACIER */
+            --accent: #38bdf8;
+            --accent-glow: rgba(56, 189, 248, 0.40);
+            --accent-subtle: rgba(56, 189, 248, 0.15);
+            --accent-alert: #f43f5e;
+            --accent-alert-glow: rgba(244, 63, 94, 0.45);
+            
+            --text-main: #f8fafc;
+            --text-secondary: #e2e8f0;
+            --text-muted: #94a3b8;
+            
+            --radius-lg: 18px;
+            --radius-md: 12px;
+            --radius-sm: 8px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-ui);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 16/9 STRICT SANS AUCUN SCROLL */
+        html, body {
+            width: 100vw;
+            height: 100vh;
+            max-width: 100vw;
+            max-height: 100vh;
+            overflow: hidden;
+            background-color: var(--bg-night);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* YOUTUBE BACKGROUND ÉCLATANT (98% VISIBLE) */
+        body.mode-bg #yt-player-box {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+            opacity: 0.98;
+            transition: opacity 0.4s ease;
+        }
+
+        body.mode-bg #yt-player-box iframe {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 100vw;
+            height: 56.25vw;
+            min-height: 100vh;
+            min-width: 177.77vh;
+            transform: translate(-50%, -50%);
+            border: none;
+            pointer-events: none;
+        }
+
+        /* VOILE FLOU CALIBRÉ À 65% : FLOU SUBTIL (3.5px) + TRANSPARENCE NETTE */
+        .glass-veil {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: radial-gradient(circle at center, rgba(5, 8, 17, 0.10) 0%, rgba(5, 8, 17, 0.32) 100%);
+            backdrop-filter: blur(3.5px);
+            -webkit-backdrop-filter: blur(3.5px);
+            z-index: 1;
+            pointer-events: none;
+            transition: all 0.4s ease;
+        }
+
+        /* MODE CARTE BENTO (VIDÉO DANS LA TUILE) */
+        body.mode-card:not(.bg-is-gif) .glass-veil {
+            backdrop-filter: none;
+            background: var(--bg-night);
+        }
+
+        /* FOND D'ÉCRAN GIF ANIMÉ */
+        #gif-bg-box {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+            display: none;
+        }
+
+        #gif-bg-box img {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 100vw;
+            height: 100vh;
+            min-height: 100vh;
+            min-width: 100vw;
+            object-fit: cover;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+
+        body.bg-is-gif #gif-bg-box {
+            display: block;
+        }
+
+        body.bg-is-gif.mode-bg #yt-player-box {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        body.mode-card #yt-player-box {
+            position: relative;
+            width: 100%;
+            height: 185px;
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            border: 1px solid var(--border-glass);
+            z-index: 5;
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        body.mode-card #yt-player-box iframe {
+            position: relative;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transform: none;
+            pointer-events: auto;
+        }
+
+        /* APP SHELL BENTO EN 16/9 */
+        .app-shell {
+            position: relative;
+            z-index: 2;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            padding: 14px 24px;
+            gap: 12px;
+        }
+
+        /* HEADER TOP */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            height: 38px;
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 1.15rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .brand-title span {
+            color: var(--accent);
+            text-shadow: 0 0 16px var(--accent-glow);
+        }
+
+        .session-dots-wrap {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            padding: 5px 14px;
+            border-radius: 999px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            backdrop-filter: blur(8px);
+        }
+
+        .dots-row {
+            display: flex;
+            gap: 5px;
+            margin-left: 6px;
+        }
+
+        .s-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.25);
+            transition: all 0.3s;
+        }
+
+        .s-dot.completed {
+            background: var(--accent);
+            box-shadow: 0 0 8px var(--accent-glow);
+        }
+
+        .s-dot.active {
+            background: #fff;
+            transform: scale(1.25);
+        }
+
+        /* POLICE ÉPURÉE & MODERNE POUR L'HEURE */
+        .header-meta-right {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .clock-pill {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-glass);
+            padding: 5px 14px;
+            border-radius: var(--radius-sm);
+            backdrop-filter: blur(8px);
+        }
+
+        .clock-pill .cur-time {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.96rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            color: #fff;
+            font-feature-settings: "tnum";
+            font-variant-numeric: tabular-nums;
+        }
+
+        .clock-pill .end-time {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: var(--accent);
+            border-left: 1px solid var(--border-subtle);
+            padding-left: 10px;
+            font-feature-settings: "tnum";
+            font-variant-numeric: tabular-nums;
+        }
+
+        .link-subtle {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            text-decoration: underline;
+            transition: color 0.2s;
+        }
+
+        .link-subtle:hover {
+            color: var(--accent);
+        }
+
+        /* GRILLE BENTO 16/9 REDIMENSIONNABLE */
+        .bento-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: var(--bento-left-w, 57%) 12px 1fr;
+            gap: 0;
+            min-height: 0;
+        }
+
+        /* POIGNÉES DE REDIMENSIONNEMENT BENTO */
+        .bento-splitter-v,
+        .stats-splitter-v {
+            position: relative;
+            cursor: col-resize;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            z-index: 15;
+        }
+        .bento-splitter-v::after,
+        .stats-splitter-v::after {
+            content: '';
+            width: 3px;
+            height: 36px;
+            border-radius: 99px;
+            background: rgba(255, 255, 255, 0.12);
+            transition: background 0.15s, height 0.15s, box-shadow 0.15s;
+        }
+        .bento-splitter-v:hover::after,
+        .stats-splitter-v:hover::after,
+        .bento-splitter-v.dragging::after,
+        .stats-splitter-v.dragging::after {
+            background: var(--accent);
+            height: 64px;
+            box-shadow: 0 0 12px var(--accent-glow);
+        }
+
+        .bento-splitter-h {
+            position: relative;
+            height: 10px;
+            flex-shrink: 0;
+            cursor: row-resize;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            z-index: 15;
+        }
+        .bento-splitter-h::after {
+            content: '';
+            height: 3px;
+            width: 44px;
+            border-radius: 99px;
+            background: rgba(255, 255, 255, 0.12);
+            transition: background 0.15s, width 0.15s, box-shadow 0.15s;
+        }
+        .bento-splitter-h:hover::after,
+        .bento-splitter-h.dragging::after {
+            background: var(--accent);
+            width: 78px;
+            box-shadow: 0 0 12px var(--accent-glow);
+        }
+
+        body.bento-resizing,
+        body.bento-resizing * {
+            user-select: none !important;
+        }
+        body.bento-resizing iframe {
+            pointer-events: none !important;
+        }
+
+        .bento-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-lg);
+            padding: 18px 22px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            position: relative;
+        }
+
+        /* COLONNE GAUCHE : TIMER GÉANT */
+        .timer-bento-hero {
+            justify-content: space-between;
+            align-items: stretch;
+            text-align: center;
+            padding: 16px 22px 14px;
+        }
+
+        .timer-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+        }
+
+        .status-badge {
+            font-size: 0.86rem;
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 6px 16px;
+            border-radius: 999px;
+            background: var(--accent-subtle);
+            color: var(--accent);
+            border: 1px solid var(--border-active);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-badge.in-pause {
+            background: rgba(148, 163, 184, 0.15);
+            color: #cbd5e1;
+            border-color: rgba(148, 163, 184, 0.35);
+        }
+
+        .status-badge.overtime {
+            background: rgba(244, 63, 94, 0.25);
+            color: #fb7185;
+            border-color: var(--accent-alert);
+            animation: pulse-alert 1.2s infinite;
+        }
+
+        @keyframes pulse-alert {
+            0%, 100% { box-shadow: 0 0 10px var(--accent-alert-glow); }
+            50% { box-shadow: 0 0 25px var(--accent-alert-glow); }
+        }
+
+        /* SÉLECTEUR UE DESIGN (AVEC FLÈCHES HAUT/BAS) */
+        .ue-picker-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: rgba(255, 255, 255, 0.07);
+            border: 1px solid var(--border-glass);
+            padding: 5px 12px;
+            border-radius: 999px;
+            backdrop-filter: blur(8px);
+        }
+
+        .ue-picker-badge .ue-tag {
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: var(--accent);
+            letter-spacing: 0.05em;
+        }
+
+        .ue-picker-badge input[type="number"] {
+            width: 48px;
+            background: rgba(5, 8, 17, 0.65);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            color: #fff;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 800;
+            font-size: 0.95rem;
+            text-align: center;
+            padding: 2px 2px;
+            outline: none;
+            -moz-appearance: textfield;
+        }
+
+        .ue-picker-badge input[type="number"]:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 8px var(--accent-glow);
+        }
+
+        /* BARRE DE PROGRESSION ÉPAISSE (18px) BIEN VISIBLE DE LOIN */
+        .progress-container {
+            width: 100%;
+            height: 18px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 999px;
+            overflow: hidden;
+            margin: 10px 0 6px;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+            padding: 2px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #0284c7, var(--accent), #e0f2fe);
+            box-shadow: 0 0 18px var(--accent-glow);
+            border-radius: 999px;
+            transition: width 0.35s ease;
+        }
+
+        .progress-bar-fill.overtime {
+            background: linear-gradient(90deg, #f43f5e, #fb7185);
+            box-shadow: 0 0 18px var(--accent-alert-glow);
+        }
+
+        /* TIMER ÉNORME - DOMINE TOUT LE BENTO POUR VISION PÉRIPHÉRIQUE */
+        .timer-huge {
+            font-family: var(--font-mono);
+            font-size: clamp(6.6rem, 11vw, 10.6rem);
+            font-weight: 800;
+            line-height: 0.88;
+            color: #fff;
+            text-shadow: 0 0 55px var(--accent-glow);
+            letter-spacing: -0.05em;
+            user-select: none;
+            margin: auto 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.3s, text-shadow 0.3s;
+            cursor: pointer;
+        }
+
+        .timer-huge:hover {
+            transform: scale(1.025);
+        }
+
+        .timer-huge.overtime {
+            color: #fb7185;
+            text-shadow: 0 0 55px var(--accent-alert-glow);
+        }
+
+        /* OVERLAY PLEIN ÉCRAN FLOCUS MINIMALISTE (STYLE SCREENSHOT) */
+        #timer-fullscreen-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+            backdrop-filter: blur(14px) brightness(0.85);
+            background: rgba(5, 8, 17, 0.35);
+            animation: fadeInOverlay 0.25s ease-out;
+        }
+
+        @keyframes fadeInOverlay {
+            from { opacity: 0; transform: scale(0.98); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        body.fullscreen-timer-active #timer-fullscreen-overlay {
+            display: flex;
+        }
+
+        .fullscreen-timer-digits {
+            font-family: 'JetBrains Mono', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            font-size: clamp(14rem, 28vw, 26rem);
+            font-weight: 900;
+            line-height: 0.82;
+            letter-spacing: -0.05em;
+            color: #ffffff;
+            text-align: center;
+            text-shadow: 0 10px 60px rgba(0, 0, 0, 0.75), 0 0 80px var(--accent-glow);
+            transition: color 0.3s, text-shadow 0.3s;
+        }
+
+        .fullscreen-timer-digits.overtime {
+            color: #fb7185;
+            text-shadow: 0 10px 60px rgba(0, 0, 0, 0.75), 0 0 90px var(--accent-alert-glow);
+        }
+
+        .fullscreen-timer-hint {
+            position: absolute;
+            bottom: 30px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.6);
+            background: rgba(0, 0, 0, 0.4);
+            padding: 6px 16px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            letter-spacing: 0.05em;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        #timer-fullscreen-overlay:hover .fullscreen-timer-hint {
+            opacity: 1;
+        }
+
+        /* BANDEAU MINI AGENDA GOOGLE (PROCHAIN ÉVÉNEMENT) */
+        .agenda-event-pill {
+            width: 100%;
+            background: rgba(8, 14, 28, 0.45);
+            border: 1px solid var(--border-active);
+            border-radius: var(--radius-sm);
+            padding: 8px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            font-size: 0.8rem;
+            margin: 6px 0;
+            backdrop-filter: blur(10px);
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+
+        .agenda-event-pill:hover {
+            background: rgba(14, 23, 45, 0.65);
+            border-color: var(--accent);
+        }
+
+        .agenda-event-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .agenda-badge-tag {
+            font-size: 0.68rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 2px 8px;
+            border-radius: 4px;
+            background: var(--accent-subtle);
+            color: var(--accent);
+            border: 1px solid var(--border-active);
+            white-space: nowrap;
+        }
+
+        .agenda-event-title {
+            color: #fff;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .agenda-event-time {
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 800;
+            color: var(--accent);
+            white-space: nowrap;
+            font-size: 0.82rem;
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        /* CONTROLES AVEC BOUTON AUTO-START QUI S'ÉTIRANT SUR 100% DE LA LARGEUR DU BENTO */
+        .controls-row {
+            display: grid;
+            grid-template-columns: 2fr 1.35fr 1fr 1fr;
+            gap: 8px;
+            width: 100%;
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+
+        .btn-main {
+            padding: 12px 14px;
+            border-radius: var(--radius-md);
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #04121d;
+            background: var(--accent);
+            box-shadow: 0 4px 20px var(--accent-glow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            white-space: nowrap;
+        }
+
+        .btn-main:hover {
+            filter: brightness(1.12);
+            transform: translateY(-1px);
+        }
+
+        .btn-main.paused {
+            background: #94a3b8;
+            color: #0b1120;
+            box-shadow: 0 4px 20px rgba(148, 163, 184, 0.3);
+        }
+
+        .btn-ghost {
+            padding: 12px 10px;
+            border-radius: var(--radius-md);
+            font-size: 0.82rem;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+
+        .btn-ghost:hover {
+            background: rgba(255, 255, 255, 0.16);
+            color: var(--text-main);
+        }
+
+        .btn-ghost.active-toggle {
+            background: var(--accent-subtle);
+            border-color: var(--border-active);
+            color: var(--accent);
+        }
+
+        /* DECLENCHEURS RAPIDES PAUSES & REPAS */
+        .quick-chips-grid {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+            margin-top: 6px;
+        }
+
+        .chip-action {
+            padding: 8px 6px;
+            border-radius: var(--radius-sm);
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            font-size: 0.74rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            white-space: nowrap;
+        }
+
+        .chip-action:hover {
+            background: rgba(56, 189, 248, 0.20);
+            color: var(--accent);
+            border-color: var(--border-active);
+        }
+
+        .chip-action.meal {
+            background: rgba(56, 189, 248, 0.12);
+            border-color: rgba(56, 189, 248, 0.35);
+            color: var(--accent);
+        }
+
+        /* COLONNE DROITE BENTO */
+        .right-bento-col {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            min-height: 0;
+            min-width: 0;
+        }
+
+        /* 1. STATS TEMPS CUMULÉ */
+        .stats-pair-row {
+            display: grid;
+            grid-template-columns: var(--bento-stat-left, 50%) 8px 1fr;
+            gap: 0;
+            flex-shrink: 0;
+            min-height: 64px;
+            overflow: hidden;
+        }
+
+        .stat-bento-tile {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-md);
+            padding: 10px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            backdrop-filter: blur(10px);
+        }
+
+        .stat-label-row {
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .stat-huge-num {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.65rem;
+            font-weight: 800;
+            display: flex;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .stat-projected-sub {
+            font-size: 0.88rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            letter-spacing: -0.01em;
+            text-shadow: none;
+        }
+
+        .stat-huge-num.accent-focus {
+            color: var(--accent);
+            text-shadow: 0 0 16px var(--accent-glow);
+        }
+
+        .stat-huge-num.accent-pause {
+            color: #cbd5e1;
+        }
+
+        /* ARÈNE DUEL FOCUS vs PAUSE */
+        .stats-duel-wrapper {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .stat-bento-tile {
+            transition: border-color 0.3s ease, box-shadow 0.3s ease, opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        .stat-bento-tile.duel-attacker-focus {
+            border-color: var(--accent) !important;
+            box-shadow: 0 0 18px var(--accent-glow), inset 0 0 16px var(--accent-subtle);
+        }
+
+        .stat-bento-tile.duel-defender {
+            opacity: 0.68;
+        }
+
+        .stat-bento-tile.duel-attacker-pause {
+            border-color: rgba(239, 68, 68, 0.78) !important;
+            box-shadow: 0 0 18px rgba(239, 68, 68, 0.35), inset 0 0 16px rgba(239, 68, 68, 0.14);
+        }
+
+        .duel-arena-bar {
+            position: relative;
+            height: 22px;
+            border-radius: 99px;
+            background: rgba(8, 14, 28, 0.55);
+            border: 1px solid var(--border-glass);
+            overflow: visible;
+            display: flex;
+            align-items: center;
+            backdrop-filter: blur(8px);
+        }
+
+        .duel-track {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 99px;
+            overflow: hidden;
+            display: flex;
+        }
+
+        .duel-fill-focus {
+            height: 100%;
+            width: 50%;
+            background: linear-gradient(90deg, var(--accent-subtle), var(--accent));
+            transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+            position: relative;
+        }
+
+        .duel-fill-pause {
+            height: 100%;
+            flex: 1;
+            background: linear-gradient(90deg, rgba(239, 68, 68, 0.72), rgba(127, 29, 29, 0.45));
+            position: relative;
+        }
+
+        @keyframes duelPushRight {
+            0% { background-position: 0 0; }
+            100% { background-position: 28px 0; }
+        }
+
+        @keyframes duelPushLeft {
+            0% { background-position: 28px 0; }
+            100% { background-position: 0 0; }
+        }
+
+        @keyframes clashShake {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.16); }
+        }
+
+        .duel-arena-bar.focus-pushing .duel-fill-focus::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                -45deg,
+                rgba(255, 255, 255, 0.28) 0px,
+                rgba(255, 255, 255, 0.28) 6px,
+                transparent 6px,
+                transparent 14px
+            );
+            background-size: 28px 28px;
+            animation: duelPushRight 0.55s linear infinite;
+        }
+
+        .duel-arena-bar.pause-pushing .duel-fill-pause::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                45deg,
+                rgba(255, 255, 255, 0.26) 0px,
+                rgba(255, 255, 255, 0.26) 6px,
+                transparent 6px,
+                transparent 14px
+            );
+            background-size: 28px 28px;
+            animation: duelPushLeft 0.55s linear infinite;
+        }
+
+        .duel-clash-node {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #0b1120;
+            border: 2px solid var(--accent);
+            box-shadow: 0 0 12px var(--accent-glow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.72rem;
+            z-index: 4;
+            transition: left 0.6s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s, box-shadow 0.3s;
+            pointer-events: none;
+        }
+
+        .duel-arena-bar.focus-pushing .duel-clash-node {
+            border-color: var(--accent);
+            box-shadow: 0 0 16px var(--accent-glow), 0 0 6px #fff;
+            animation: clashShake 0.75s ease-in-out infinite;
+        }
+
+        .duel-arena-bar.pause-pushing .duel-clash-node {
+            border-color: #ef4444;
+            box-shadow: 0 0 16px rgba(239, 68, 68, 0.8), 0 0 6px #fca5a5;
+            animation: clashShake 0.75s ease-in-out infinite;
+        }
+
+        .duel-overlay-labels {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            color: #fff;
+            text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        /* 2. REGLAGES POMODORO COMPACTS */
+        .config-bento-tile {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 8px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            backdrop-filter: blur(10px);
+            flex-shrink: 0;
+        }
+
+        .tile-subtitle {
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* TRAIN POMODORO (WAGONS EN BOUCLE) */
+        .train-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-train-add {
+            background: var(--accent-subtle);
+            border: 1px solid var(--border-glass);
+            color: var(--accent);
+            border-radius: 6px;
+            padding: 2px 8px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn-train-add:hover {
+            background: var(--accent);
+            color: #04121d;
+        }
+
+        .btn-train-reset {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            border-radius: 6px;
+            padding: 2px 7px;
+            font-size: 0.65rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn-train-reset:hover {
+            color: var(--text-main);
+            border-color: var(--border-glass);
+        }
+
+        .pomo-train-track {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            overflow-x: auto;
+            padding-bottom: 3px;
+        }
+        .pomo-train-track::-webkit-scrollbar {
+            height: 4px;
+        }
+        .pomo-train-track::-webkit-scrollbar-thumb {
+            background: var(--border-glass);
+            border-radius: 99px;
+        }
+
+        .train-connector {
+            color: var(--text-muted);
+            font-size: 0.72rem;
+            opacity: 0.55;
+            flex-shrink: 0;
+            user-select: none;
+        }
+
+        .train-wagon {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 7px;
+            border-radius: var(--radius-sm);
+            background: rgba(0, 0, 0, 0.32);
+            border: 1px solid var(--border-subtle);
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+
+        .train-wagon.wagon-work {
+            border-color: rgba(56, 189, 248, 0.28);
+        }
+
+        .train-wagon.wagon-pause {
+            border-color: rgba(148, 163, 184, 0.25);
+        }
+
+        .train-wagon.active-wagon {
+            border-color: var(--accent);
+            background: var(--accent-subtle);
+            box-shadow: 0 0 12px var(--accent-glow);
+        }
+
+        .wagon-type-btn {
+            background: none;
+            border: none;
+            color: var(--text-main);
+            font-size: 0.7rem;
+            font-weight: 800;
+            cursor: pointer;
+            padding: 2px 4px;
+            border-radius: 4px;
+            white-space: nowrap;
+        }
+        .wagon-type-btn:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .wagon-min-input {
+            width: 42px;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid var(--border-subtle);
+            border-radius: 5px;
+            color: var(--text-main);
+            font-family: var(--font-mono);
+            font-size: 0.78rem;
+            font-weight: 800;
+            text-align: center;
+            padding: 2px 2px;
+            outline: none;
+        }
+        .wagon-min-input:focus {
+            border-color: var(--accent);
+        }
+
+        .wagon-5m-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-muted);
+            border-radius: 5px;
+            padding: 2px 5px;
+            font-size: 0.64rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s;
+        }
+        .wagon-5m-btn:hover {
+            color: var(--text-main);
+        }
+        .wagon-5m-btn.active {
+            background: rgba(234, 179, 8, 0.22);
+            border-color: rgba(234, 179, 8, 0.7);
+            color: #fde047;
+            box-shadow: 0 0 8px rgba(234, 179, 8, 0.35);
+        }
+
+        .wagon-del-btn {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 0.68rem;
+            cursor: pointer;
+            padding: 1px 3px;
+            opacity: 0.65;
+        }
+        .wagon-del-btn:hover {
+            color: #ef4444;
+            opacity: 1;
+        }
+
+        .btn-agenda-reconnect {
+            background: rgba(239, 68, 68, 0.18);
+            border: 1px solid rgba(239, 68, 68, 0.55);
+            color: #fca5a5;
+            border-radius: 6px;
+            padding: 3px 9px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+            transition: all 0.15s;
+        }
+        .btn-agenda-reconnect:hover {
+            background: #ef4444;
+            color: #fff;
+        }
+
+        .config-inputs-row {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+        }
+
+        .config-input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .config-input-group label {
+            font-size: 0.62rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        .config-input-group input {
+            background: var(--bg-surface-solid);
+            border: 1px solid var(--border-subtle);
+            color: #fff;
+            padding: 4px 6px;
+            border-radius: var(--radius-sm);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-align: center;
+            outline: none;
+            width: 100%;
+        }
+
+        .config-input-group input:focus {
+            border-color: var(--accent);
+        }
+
+        /* 3. TUILE AMBIANCE YOUTUBE & ESPACE TODO / TEXTE */
+        .youtube-bento-tile {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-md);
+            padding: 10px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+            min-height: 0;
+            position: relative;
+            backdrop-filter: blur(10px);
+        }
+
+        /* BARRE AUDIO ÉTIRÉE */
+        .yt-audio-full-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border-subtle);
+            padding: 6px 12px;
+            border-radius: var(--radius-sm);
+        }
+
+        .btn-yt-tool {
+            padding: 5px 8px;
+            border-radius: var(--radius-sm);
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-main);
+            font-size: 0.78rem;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+
+        .btn-yt-tool.btn-icon-only {
+            padding: 5px 8px;
+            min-width: 32px;
+            font-size: 0.85rem;
+        }
+
+        .btn-yt-tool:hover {
+            background: var(--accent-subtle);
+            color: var(--accent);
+            border-color: var(--border-active);
+        }
+
+        .btn-yt-tool.active-toggle {
+            background: var(--accent-subtle);
+            border-color: var(--border-active);
+            color: var(--accent);
+            box-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .slider-stretch-box {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .slider-stretch-box input[type="range"] {
+            flex: 1;
+            accent-color: var(--accent);
+            cursor: pointer;
+            height: 5px;
+        }
+
+        .vol-label-pct {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.72rem;
+            color: var(--accent);
+            min-width: 32px;
+            text-align: right;
+        }
+
+        /* ESPACE WORKSPACE (NOTES + TODO + FILE D'ATTENTE) */
+        #bento-workspace-view {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-height: 0;
+        }
+
+        body.mode-card #bento-workspace-view {
+            display: none;
+        }
+
+        .big-note-input {
+            width: 100%;
+            background: rgba(5, 8, 17, 0.22);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 8px 12px;
+            color: #fff;
+            font-size: 1.05rem;
+            font-weight: 700;
+            letter-spacing: -0.01em;
+            outline: none;
+            resize: none;
+            height: 44px;
+            line-height: 1.3;
+        }
+
+        .big-note-input:focus {
+            border-color: var(--accent);
+        }
+
+        /* FILE D'ATTENTE YOUTUBE (COMPACT & INTÉGRÉ) */
+        .queue-container {
+            background: rgba(5, 8, 17, 0.35);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-sm);
+            padding: 5px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            font-size: 0.74rem;
+        }
+
+        .queue-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .btn-queue-action {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            border-radius: 4px;
+            padding: 2px 7px;
+            font-size: 0.68rem;
+            cursor: pointer;
+        }
+
+        .btn-queue-action:hover {
+            background: var(--accent-subtle);
+            color: var(--accent);
+            border-color: var(--border-active);
+        }
+
+        .queue-list-chips {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+        }
+
+        .queue-list-chips::-webkit-scrollbar {
+            height: 3px;
+        }
+        .queue-list-chips::-webkit-scrollbar-thumb {
+            background: var(--border-glass);
+            border-radius: 3px;
+        }
+
+        .queue-chip-item {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-subtle);
+            border-radius: 4px;
+            padding: 2px 8px;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: var(--text-secondary);
+            font-size: 0.7rem;
+        }
+
+        .queue-chip-item .chip-del {
+            cursor: pointer;
+            color: var(--text-muted);
+            font-weight: bold;
+        }
+        .queue-chip-item .chip-del:hover {
+            color: var(--accent-alert);
+        }
+
+        /* TODO BOX AVEC DÉTECTION MAGIQUE D'URL YOUTUBE */
+        .todo-box {
+            flex: 1;
+            background: rgba(5, 8, 17, 0.22);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 8px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-height: 0;
+            position: relative;
+        }
+
+        .todo-add-row {
+            display: flex;
+            gap: 6px;
+            position: relative;
+        }
+
+        .todo-add-row input {
+            flex: 1;
+            background: var(--bg-surface-solid);
+            border: 1px solid var(--border-subtle);
+            color: #fff;
+            padding: 6px 12px;
+            border-radius: var(--radius-sm);
+            font-size: 0.78rem;
+            outline: none;
+        }
+
+        .todo-add-row input:focus {
+            border-color: var(--accent);
+        }
+
+        .btn-add-todo {
+            padding: 6px 12px;
+            border-radius: var(--radius-sm);
+            background: var(--accent-subtle);
+            border: 1px solid var(--border-active);
+            color: var(--accent);
+            font-size: 0.76rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .btn-add-todo:hover {
+            background: var(--accent);
+            color: #04121d;
+        }
+
+        .btn-queue-add {
+            padding: 6px 10px;
+            border-radius: var(--radius-sm);
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            font-size: 0.74rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .btn-queue-add:hover {
+            background: var(--accent-subtle);
+            color: var(--accent);
+            border-color: var(--border-active);
+        }
+
+        /* MINI NOTIFICATION TOAST LORS D'UN COLLER YOUTUBE */
+        .yt-magic-toast {
+            position: absolute;
+            bottom: 10px;
+            right: 12px;
+            background: rgba(56, 189, 248, 0.95);
+            color: #04121d;
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 6px;
+            display: none;
+            animation: fadeInOut 2.5s forwards;
+            z-index: 20;
+        }
+
+        @keyframes fadeInOut {
+            0% { opacity: 0; transform: translateY(4px); }
+            15% { opacity: 1; transform: translateY(0); }
+            80% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(-4px); }
+        }
+
+        .todo-list-scroll {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding-right: 4px;
+        }
+
+        .todo-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 8px;
+            border-radius: 6px;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+        .todo-item:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .todo-item input[type="checkbox"] {
+            accent-color: var(--accent);
+            cursor: pointer;
+            width: 14px;
+            height: 14px;
+        }
+
+        .todo-item span {
+            flex: 1;
+            color: var(--text-main);
+        }
+
+        .todo-item.done span {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .btn-del-todo {
+            background: none;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            opacity: 0.6;
+        }
+        .btn-del-todo:hover { opacity: 1; color: var(--accent-alert); }
+
+        /* PRESETS BARRE FLUIDE AVEC DÉFILEMENT DOUX */
+        .yt-presets-bar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+            padding-top: 4px;
+            border-top: 1px solid var(--border-subtle);
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        .presets-chips-inline {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 5px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+        }
+
+        .presets-chips-inline::-webkit-scrollbar {
+            height: 3px;
+        }
+        .presets-chips-inline::-webkit-scrollbar-thumb {
+            background: var(--border-glass);
+            border-radius: 3px;
+        }
+
+        .btn-preset {
+            padding: 4px 9px;
+            border-radius: var(--radius-sm);
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            font-size: 0.7rem;
+            font-weight: 500;
+            flex-shrink: 0;
+        }
+
+        .btn-preset:hover {
+            background: var(--accent-subtle);
+            color: var(--accent);
+            border-color: var(--border-active);
+        }
+
+        /* WIDGET VRAI / FAUX */
+        #bento-qcm-view {
+            flex: 1;
+            display: flex;
+            gap: 10px;
+            min-height: 0;
+            width: 100%;
+        }
+
+        body.mode-card #bento-qcm-view {
+            display: none !important;
+        }
+
+        .qcm-main-area {
+            flex: 1.25;
+            background: rgba(5, 8, 17, 0.35);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            min-height: 0;
+            position: relative;
+        }
+
+        .qcm-top-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            gap: 8px;
+        }
+
+        .qcm-title-badge {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--accent);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(56, 189, 248, 0.12);
+            border: 1px solid var(--border-active);
+            padding: 4px 10px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+        .qcm-title-badge:hover {
+            background: rgba(56, 189, 248, 0.25);
+            transform: scale(1.03);
+        }
+        .qcm-edit-hint {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .item-tracker {
+            display: flex;
+            gap: 6px;
+        }
+
+        .item-dot {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            border: 2px solid rgba(255, 255, 255, 0.15);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            background: rgba(0, 0, 0, 0.3);
+            transition: all 0.2s;
+        }
+
+        .item-dot.current {
+            border-color: var(--accent);
+            color: #fff;
+            background: rgba(56, 189, 248, 0.2);
+            box-shadow: 0 0 10px var(--accent-glow);
+            transform: scale(1.1);
+        }
+
+        .item-dot.vrai {
+            border-color: #22c55e;
+            background: rgba(34, 197, 94, 0.25);
+            color: #4ade80;
+        }
+
+        .item-dot.faux {
+            border-color: #ef4444;
+            background: rgba(239, 68, 68, 0.25);
+            color: #f87171;
+        }
+
+        .qcm-result-box {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 65px;
+        }
+
+        .qcm-result-txt {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(2.8rem, 5.2vw, 4.4rem);
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: var(--text-muted);
+            transition: transform 0.05s ease;
+            user-select: none;
+        }
+
+        .qcm-result-txt.vrai {
+            color: #22c55e;
+            text-shadow: 0 0 30px rgba(34, 197, 94, 0.6);
+        }
+
+        .qcm-result-txt.faux {
+            color: #ef4444;
+            text-shadow: 0 0 30px rgba(239, 68, 68, 0.6);
+        }
+
+        .qcm-actions-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 2fr;
+            gap: 8px;
+            width: 100%;
+        }
+
+        .btn-qcm-action {
+            padding: 8px 10px;
+            border-radius: var(--radius-sm);
+            font-weight: 800;
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.15s;
+            border: 1px solid transparent;
+        }
+
+        .btn-qcm-action.btn-faux {
+            background: rgba(239, 68, 68, 0.18);
+            border-color: rgba(239, 68, 68, 0.5);
+            color: #f87171;
+        }
+        .btn-qcm-action.btn-faux:hover {
+            background: #ef4444;
+            color: #fff;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.5);
+        }
+
+        .btn-qcm-action.btn-vrai {
+            background: rgba(34, 197, 94, 0.18);
+            border-color: rgba(34, 197, 94, 0.5);
+            color: #4ade80;
+        }
+        .btn-qcm-action.btn-vrai:hover {
+            background: #22c55e;
+            color: #04121d;
+            box-shadow: 0 0 15px rgba(34, 197, 94, 0.5);
+        }
+
+        .btn-qcm-action.btn-undo {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: var(--border-subtle);
+            color: var(--text-secondary);
+        }
+        .btn-qcm-action.btn-undo:hover {
+            background: rgba(255, 255, 255, 0.18);
+            color: #fff;
+        }
+
+        /* VOLET HISTORIQUE LATÉRAL DU WIDGET QCM */
+        .qcm-history-panel {
+            flex: 1;
+            background: rgba(5, 8, 17, 0.35);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-sm);
+            padding: 8px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-height: 0;
+        }
+
+        .qcm-history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding-bottom: 4px;
+        }
+
+        .btn-qcm-subtle {
+            background: transparent;
+            border: 1px solid var(--border-glass);
+            color: var(--accent);
+            padding: 2px 7px;
+            border-radius: 4px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .btn-qcm-subtle:hover {
+            background: var(--accent-subtle);
+        }
+        .btn-qcm-subtle.btn-qcm-danger {
+            color: var(--text-muted);
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+        .btn-qcm-subtle.btn-qcm-danger:hover {
+            color: #ef4444;
+            border-color: #ef4444;
+            background: rgba(239, 68, 68, 0.15);
+        }
+
+        .qcm-history-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            padding-right: 3px;
+        }
+
+        .qcm-history-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            border-radius: 6px;
+            padding: 5px 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.74rem;
+        }
+
+        .qcm-h-qnum {
+            font-weight: 800;
+            color: var(--accent);
+        }
+
+        .qcm-h-items {
+            display: flex;
+            gap: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+        }
+
+        .qcm-h-v { color: #4ade80; font-weight: 700; }
+        .qcm-h-f { color: #f87171; font-weight: 700; }
+
+        .qcm-h-badge {
+            font-weight: 800;
+            background: rgba(56, 189, 248, 0.15);
+            color: #fbbf24;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* BOUTON TOGGLE QCM DANS LA BARRE PRESETS */
+        .btn-toggle-qcm {
+            padding: 4px 10px;
+            border-radius: var(--radius-sm);
+            background: var(--accent-subtle);
+            border: 1px solid var(--border-active);
+            color: var(--accent);
+            font-size: 0.72rem;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+        .btn-toggle-qcm:hover {
+            background: var(--accent);
+            color: #04121d;
+            box-shadow: 0 0 12px var(--accent-glow);
+        }
+        .btn-toggle-qcm.active-qcm {
+            background: #0284c7;
+            color: #fff;
+            border-color: #38bdf8;
+            box-shadow: 0 0 14px var(--accent-glow);
+        }
+        .presets-divider {
+            width: 1px;
+            height: 18px;
+            background: var(--border-subtle);
+            margin: 0 4px;
+            flex-shrink: 0;
+        }
+
+        #yt-slot-bento {
+            display: none;
+            width: 100%;
+        }
+
+        body.mode-card #yt-slot-bento {
+            display: block;
+        }
+
+        /* MODAL ÉDITEUR PRESETS & QUALITÉ VIDÉO */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.65);
+            backdrop-filter: blur(8px);
+            z-index: 100;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-overlay.open {
+            display: flex;
+        }
+
+        .modal-card {
+            background: var(--bg-surface-solid);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-md);
+            width: 100%;
+            max-width: 530px;
+            max-height: 85vh;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            box-shadow: 0 16px 40px rgba(0,0,0,0.6);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.95rem;
+            font-weight: 700;
+            border-bottom: 1px solid var(--border-subtle);
+            padding-bottom: 8px;
+        }
+
+        /* BOX QUALITÉ VIDÉO DANS LA MODALE */
+        .quality-settings-box {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid var(--border-glass);
+            border-radius: var(--radius-sm);
+            padding: 10px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+
+        .custom-bg-input-row {
+            display: flex;
+            gap: 6px;
+            width: 100%;
+            margin-top: 6px;
+        }
+
+        .custom-bg-input-row input {
+            flex: 1;
+            background: var(--bg-surface-solid);
+            border: 1px solid var(--border-subtle);
+            color: #fff;
+            padding: 6px 10px;
+            border-radius: var(--radius-sm);
+            font-size: 0.75rem;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .custom-bg-input-row input:focus {
+            border-color: var(--accent);
+        }
+
+        .btn-apply-bg {
+            background: var(--accent-subtle);
+            border: 1px solid var(--border-active);
+            color: var(--accent);
+            padding: 6px 12px;
+            border-radius: var(--radius-sm);
+            font-size: 0.74rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .btn-apply-bg:hover {
+            background: var(--accent);
+            color: #04121d;
+        }
+
+        .quality-settings-box select {
+            background: var(--bg-surface-solid);
+            border: 1px solid var(--border-active);
+            color: var(--accent);
+            padding: 5px 10px;
+            border-radius: var(--radius-sm);
+            font-weight: 700;
+            font-size: 0.8rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .modal-scrollable {
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 44vh;
+            padding-right: 4px;
+        }
+
+        .preset-edit-row {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+        }
+
+        .preset-edit-row input {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--border-subtle);
+            color: #fff;
+            padding: 6px 8px;
+            border-radius: var(--radius-sm);
+            font-size: 0.78rem;
+            outline: none;
+        }
+
+        .preset-edit-row input.name { width: 140px; }
+        .preset-edit-row input.url { flex: 1; }
+
+        .btn-del-preset-row {
+            background: none;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+        .btn-del-preset-row:hover { color: var(--accent-alert); }
+
+        .btn-add-preset-row {
+            padding: 6px 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px dashed var(--border-subtle);
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            border-radius: var(--radius-sm);
+        }
+        .btn-add-preset-row:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        /* ==========================================================================
+           ADAPTATION DOUBLE SCREEN & MODE PORTRAIT (ÉCRAN VERTICAL 9:16 / 10:16)
+           ========================================================================== */
+        @media (max-aspect-ratio: 1.15/1), (max-width: 980px), (orientation: portrait) {
+            html, body {
+                overflow-x: hidden;
+                overflow-y: auto;
+                height: 100vh;
+                max-height: none;
+            }
+
+            .app-shell {
+                padding: 12px 14px;
+                gap: 10px;
+                height: auto;
+                min-height: 100vh;
+            }
+
+            header {
+                height: auto;
+                flex-wrap: wrap;
+                gap: 8px;
+                justify-content: space-between;
+                padding-bottom: 2px;
+            }
+
+            .header-meta-right {
+                gap: 10px;
+            }
+
+            .bento-grid {
+                display: flex;
+                flex-direction: column;
+                gap: 0;
+                flex: 1;
+            }
+            .bento-splitter-v {
+                height: 12px;
+                width: 100%;
+                flex-shrink: 0;
+                cursor: row-resize;
+            }
+            .bento-splitter-v::after {
+                width: 52px;
+                height: 3px;
+            }
+            .bento-splitter-v:hover::after,
+            .bento-splitter-v.dragging::after {
+                width: 84px;
+                height: 3px;
+            }
+            .right-bento-col {
+                gap: 0 !important;
+            }
+
+            /* TIMER HERO EN MODE PORTRAIT */
+            .timer-bento-hero {
+                padding: 16px 18px 14px;
+                min-height: 220px;
+                flex-shrink: 0;
+                justify-content: space-between;
+            }
+
+            .timer-huge {
+                font-size: clamp(5.2rem, 15vw, 8.8rem);
+                line-height: 0.90;
+                margin: 10px 0;
+            }
+
+            .controls-row {
+                gap: 6px;
+            }
+
+            .btn-main {
+                padding: 12px 10px;
+                font-size: 0.88rem;
+            }
+
+            .btn-ghost {
+                padding: 12px 8px;
+                font-size: 0.78rem;
+            }
+
+            .quick-chips-grid {
+                gap: 5px;
+            }
+
+            .chip-action {
+                padding: 8px 4px;
+                font-size: 0.72rem;
+            }
+
+            /* COLONNE DROITE EN DESSOUS DU TIMER */
+            .right-bento-col {
+                flex: 1;
+                min-height: 0;
+                gap: 10px;
+            }
+
+            .stats-pair-row {
+                gap: 8px;
+            }
+
+            .stat-huge-num {
+                font-size: 1.5rem;
+            }
+
+            .config-bento-tile {
+                padding: 8px 10px;
+            }
+
+            .config-inputs-row {
+                gap: 4px;
+            }
+
+            .config-input-group input {
+                font-size: 0.76rem;
+                padding: 4px 2px;
+            }
+
+            /* WORKSPACE & LECTEUR */
+            .youtube-bento-tile {
+                min-height: 320px;
+            }
+
+            body.mode-card #yt-player-box {
+                height: 220px;
+            }
+
+            .big-note-input {
+                font-size: 0.95rem;
+                height: 48px;
+            }
+
+            .todo-box {
+                min-height: 140px;
+            }
+
+            #bento-qcm-view {
+                flex-direction: column;
+            }
+            .qcm-history-panel {
+                max-height: 180px;
+            }
+        }
+
+        /* POUR LES ÉCRANS TRÈS ÉTROITS OU SNAP D'ÉCRAN (< 540px) */
+        @media (max-width: 540px) {
+            .controls-row {
+                grid-template-columns: 1fr 1fr;
+            }
+            .controls-row .btn-main {
+                grid-column: span 2;
+            }
+            .quick-chips-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .timer-huge {
+                font-size: clamp(4.2rem, 16vw, 6.2rem);
+            }
+        }
+    </style>
+</head>
+<body class="mode-bg">
+
+<!-- VOILE FLOU VERRE DÉPOLI (LÉGER 3.5px) -->
+<div class="glass-veil"></div>
+
+<!-- SHELL DE L'APPLICATION (16/9 BENTO) -->
+<div class="app-shell">
+
+    <!-- HEADER TOP -->
+    <header>
+        <div class="brand-title">
+            Fleucus <span>// Deep Work</span>
+        </div>
+
+        <div class="session-dots-wrap">
+            <span>Session <strong id="cur-session-txt">1</strong>/<span id="total-session-txt">8</span></span>
+            <div class="dots-row" id="dots-container"></div>
+        </div>
+
+        <div class="header-meta-right">
+            <!-- NOUVELLE TYPOGRAPHIE D'HORLOGE & FIN DE SESSION -->
+            <div class="clock-pill">
+                <span>🕒 <strong class="cur-time" id="clock-now">--:--</strong></span>
+                <span class="end-time">🏁 Fin: <strong id="clock-end">--:--</strong></span>
+            </div>
+            <span class="link-subtle" onclick="resetBentoLayout()" title="Réinitialiser la taille des Bentos">↺ Reset Bento</span>
+            <span class="link-subtle" onclick="resetDayStats()">Remettre les stats à zéro</span>
+        </div>
+    </header>
+
+    <!-- GRILLE BENTO 16/9 -->
+    <div class="bento-grid">
+
+        <!-- TUILE GAUCHE : TIMER GÉANT -->
+        <div class="bento-card timer-bento-hero">
+            
+            <!-- EN-TÊTE : BADGE STATUT -->
+            <div class="timer-header-row">
+                <div class="status-badge" id="statusBadge">
+                    <span id="statusIcon">⚡</span>
+                    <span id="statusLabel">Session Focus</span>
+                </div>
+            </div>
+
+            <!-- NOUVELLE POSITION : BARRE DE PROGRESSION ÉPAISSE ET BIEN VISIBLE (13px) ENTRE LE BADGE ET LE CHRONO -->
+            <div class="progress-container">
+                <div class="progress-bar-fill" id="progressBar"></div>
+            </div>
+
+            <!-- CHRONO GÉANT (Décompte en Focus / Chronomètre montant en Pause - Cliquer pour plein écran) -->
+            <div class="timer-huge" id="timerDisplay" onclick="toggleFullscreenTimer()" title="Cliquer pour afficher le timer en plein écran">25:00</div>
+
+            <!-- INTÉGRATION GOOGLE AGENDA (PROCHAIN ÉVÉNEMENT DU JOUR) -->
+            <div class="agenda-event-pill" id="agendaPill" style="display:flex;" title="Prochain événement Google Agenda">
+                <div class="agenda-event-left">
+                    <span class="agenda-badge-tag" id="agendaTag">AGENDA</span>
+                    <span class="agenda-event-title" id="agendaTitle">Chargement de l'agenda...</span>
+                </div>
+                <span class="agenda-event-time" id="agendaTime">--:--</span>
+                <button class="btn-agenda-reconnect" id="btnAgendaReconnect" onclick="reconnectAgenda()" title="Tenter de reconnecter Google Agenda">🔄 Reconnecter</button>
+            </div>
+
+            <!-- CONTROLES DU TIMER + BOUTON AUTO-START (ÉTIRÉS SUR 100% DE LA LARGEUR DU BENTO) -->
+            <div class="controls-row">
+                <button class="btn-main" id="btnPlayPause" onclick="togglePlayPause()">
+                    <span id="playIcon">▶</span>
+                    <span id="playLabel">Démarrer Focus</span>
+                </button>
+                <button class="btn-ghost" id="btnAutoStart" onclick="toggleAutoStart()" title="Enchaîner automatiquement">
+                    ⚡ Auto-start : <strong id="autoStartTxt">OFF</strong>
+                </button>
+                <button class="btn-ghost" onclick="skipPhase()">Suivant ⏭</button>
+                <button class="btn-ghost" onclick="resetCurrentSession()">Reset ↺</button>
+            </div>
+        </div>
+
+        <!-- SÉPARATEUR VERTICAL PRINCIPAL (GAUCHE / DROITE) -->
+        <div class="bento-splitter-v" id="split-main-v" title="Glisser pour redimensionner la largeur (double-clic pour réinitialiser)"></div>
+
+        <!-- COLONNE DROITE : STATS + REGLAGES + YOUTUBE & TODO -->
+        <div class="right-bento-col" id="rightBentoCol">
+
+            <!-- 1. STATS TEMPS CUMULÉ + ARÈNE DUEL FOCUS vs PAUSE -->
+            <div class="stats-duel-wrapper">
+                <div class="stats-pair-row" id="bentoStatsRow">
+                    <div class="stat-bento-tile" id="statTileFocus">
+                        <div class="stat-label-row">
+                            <span>⚡ Temps Focus Effectif</span>
+                            <span id="duelFocusBadge">🎯</span>
+                        </div>
+                        <div class="stat-huge-num accent-focus">
+                            <span id="displayWorkTime">0h 00m</span>
+                            <span class="stat-projected-sub" id="displayProjectedWorkTime" style="display:none;"></span>
+                        </div>
+                    </div>
+
+                    <!-- SÉPARATEUR VERTICAL STATS -->
+                    <div class="stats-splitter-v" id="split-stats-v" title="Glisser pour ajuster Focus / Pause (double-clic pour réinitialiser)"></div>
+
+                    <div class="stat-bento-tile" id="statTilePause">
+                        <div class="stat-label-row">
+                            <span>⏸️ Temps Pause (Non-travail)</span>
+                            <span id="duelPauseBadge">🥪</span>
+                        </div>
+                        <div class="stat-huge-num accent-pause" id="displayPauseTime">0h 00m</div>
+                    </div>
+                </div>
+
+                <!-- BARRE DE COMBAT / TIR À LA CORDE EN TEMPS RÉEL -->
+                <div class="duel-arena-bar" id="duelArenaBar" title="Duel en direct : travaille pour aider le Focus à écraser la Pause !">
+                    <div class="duel-track">
+                        <div class="duel-fill-focus" id="duelFillFocus"></div>
+                        <div class="duel-fill-pause" id="duelFillPause"></div>
+                    </div>
+                    <div class="duel-clash-node" id="duelClashNode">⚔️</div>
+                    <div class="duel-overlay-labels">
+                        <span id="duelLeftTxt">⚡ 50%</span>
+                        <span id="duelRightTxt">50% ⏸️</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SÉPARATEUR HORIZONTAL 1 (STATS / POMODORO) -->
+            <div class="bento-splitter-h" id="split-right-h1" title="Glisser pour ajuster la hauteur des Stats (double-clic pour réinitialiser)"></div>
+
+            <!-- 2. TRAIN POMODORO (WAGONS WORK / PAUSE EN BOUCLE + ALERTE 5 MIN) -->
+            <div class="config-bento-tile" id="bentoConfigTile">
+                <div class="tile-subtitle">
+                    <span>🚂 Train Pomodoro (Boucle)</span>
+                    <div class="train-header-actions">
+                        <button class="btn-train-add" onclick="addPomoWagon()" title="Ajouter un wagon au train (ex: 35-5-20-10)">+ Wagon</button>
+                        <button class="btn-train-reset" onclick="resetPomoTrain()" title="Revenir à 2 wagons classiques (25-5)">↺ 25-5</button>
+                    </div>
+                </div>
+                <div class="pomo-train-track" id="pomo-train-track"></div>
+            </div>
+
+            <!-- SÉPARATEUR HORIZONTAL 2 (POMODORO / YOUTUBE & QCM) -->
+            <div class="bento-splitter-h" id="split-right-h2" title="Glisser pour ajuster la hauteur Pomodoro / Espace Travail (double-clic pour réinitialiser)"></div>
+
+            <!-- 3. TUILE AMBIANCE YOUTUBE / NOTES / TODO UNIVERSELLE -->
+            <div class="youtube-bento-tile">
+                
+                <!-- BARRE AUDIO AVEC BOUTONS PRÉCÉDENT / SUIVANT + VUE CARTE -->
+                <div class="yt-audio-full-bar">
+                    <button class="btn-yt-tool btn-icon-only" onclick="playPrevYtVideo()" title="Vidéo précédente (⏮)">⏮</button>
+                    <button class="btn-yt-tool btn-icon-only" id="btnYtPlayPause" onclick="toggleYtPlayPause()" title="Play / Pause Vidéo">
+                        <span id="ytPlayIcon">⏯️</span>
+                    </button>
+                    <button class="btn-yt-tool btn-icon-only" onclick="playNextYtVideo()" title="Vidéo suivante (⏭)">⏭</button>
+                    <button class="btn-yt-tool btn-icon-only" id="btnToggleView" onclick="toggleVideoView()" title="Basculer Mode Carte / Fond">
+                        <span id="viewModeIcon">🖼️</span>
+                    </button>
+                    
+                    <div class="slider-stretch-box">
+                        <span>🔊</span>
+                        <input type="range" id="vol-slider" min="0" max="100" value="30" oninput="changeVolume(this.value)">
+                        <span class="vol-label-pct" id="vol-pct-txt">30%</span>
+                    </div>
+
+                    <button class="btn-yt-tool btn-icon-only" onclick="openPresetModal()" title="Paramètres Qualité & Presets YouTube">⚙️</button>
+                </div>
+
+                <!-- EMPLACEMENT DE L'IFRAME EN MODE CARTE -->
+                <div id="yt-slot-bento"></div>
+
+                <!-- EN MODE FOND : GRAND TEXTE LIBRE + TODO LIST + FILE D'ATTENTE -->
+                <div id="bento-workspace-view">
+                    <!-- ENCART TEXTE GRAND & GRAS -->
+                    <textarea class="big-note-input" id="session-goal-text" placeholder="Objectif de session / Note clé (ex: PASS UE1 Lipides - Séance 5)..." oninput="saveGoalText()"></textarea>
+
+                    <!-- FILE D'ATTENTE YOUTUBE (VISIBLE UNIQUEMENT QUAND IL Y A DES TITRES) -->
+                    <div class="queue-container" id="queueContainer" style="display:none;">
+                        <div class="queue-header">
+                            <span>📑 File d'attente YouTube (<strong id="queueCount">0</strong>)</span>
+                            <div style="display:flex; gap:6px;">
+                                <button class="btn-queue-action" onclick="playNextInQueue()">Suivant ⏭</button>
+                                <button class="btn-queue-action" onclick="clearQueue()">Vider ✕</button>
+                            </div>
+                        </div>
+                        <div class="queue-list-chips" id="queueChips"></div>
+                    </div>
+
+                    <!-- TODO-BOX UNIVERSELLE : TÂCHE OU LIEN YOUTUBE (HTTPS://...) -->
+                    <div class="todo-box">
+                        <div class="todo-add-row">
+                            <input type="text" id="todo-input" placeholder="+ Tâche (ex: Fécondation) OU lien https://..." onkeydown="handleTodoEnter(event)">
+                            <button class="btn-add-todo" onclick="handleUniversalInput('play')" title="Ajouter la tâche (ou lancer si lien https)">+ Tâche / ▶</button>
+                            <button class="btn-queue-add" onclick="handleUniversalInput('queue')" title="Ajouter un lien YouTube à la file">+ File</button>
+                            <div class="yt-magic-toast" id="ytMagicToast">🎵 YouTube lancé !</div>
+                        </div>
+                        <div class="todo-list-scroll" id="todo-list-items"></div>
+                    </div>
+                </div>
+
+                <!-- WIDGET VRAI / FAUX (ENTRAÎNEMENT QCM INTERACTIF) -->
+                <div id="bento-qcm-view" style="display:none;">
+                    <div class="qcm-main-area">
+                        <div class="qcm-top-bar">
+                            <div style="display:flex; align-items:center; gap:6px;">
+                                <div class="qcm-title-badge" id="qcmTitleBadge" onclick="editQcmNumber()" title="Cliquer pour changer le numéro de QCM (ou touches ↑ / ↓)">
+                                    <span id="qcmTitle">QCM 23</span>
+                                    <span class="qcm-edit-hint">✎</span>
+                                </div>
+                                <div style="display:flex; flex-direction:column; gap:2px;">
+                                    <button onclick="stepQcmNumber(1)" title="QCM suivant (Flèche Haut ↑)" style="background:rgba(255,255,255,0.08); border:1px solid var(--border-subtle); color:var(--text-main); border-radius:4px; font-size:0.62rem; line-height:1; padding:3px 6px; cursor:pointer;">▲</button>
+                                    <button onclick="stepQcmNumber(-1)" title="QCM précédent (Flèche Bas ↓)" style="background:rgba(255,255,255,0.08); border:1px solid var(--border-subtle); color:var(--text-main); border-radius:4px; font-size:0.62rem; line-height:1; padding:3px 6px; cursor:pointer;">▼</button>
+                                </div>
+                            </div>
+                            <div class="item-tracker" id="itemTracker">
+                                <div class="item-dot current" data-letter="A">A</div>
+                                <div class="item-dot" data-letter="B">B</div>
+                                <div class="item-dot" data-letter="C">C</div>
+                                <div class="item-dot" data-letter="D">D</div>
+                                <div class="item-dot" data-letter="E">E</div>
+                            </div>
+                        </div>
+
+                        <div class="qcm-result-box">
+                            <div id="qcmResult" class="qcm-result-txt">--</div>
+                        </div>
+
+                        <div class="qcm-actions-row">
+                            <button class="btn-qcm-action btn-faux" onclick="recordQcmAnswer(false)" title="Touche Flèche Gauche (←)">
+                                <span>←</span> FAUX
+                            </button>
+                            <button class="btn-qcm-action btn-undo" onclick="undoQcmAnswer()" title="Annuler le dernier item (Retour arrière / Backspace)">
+                                <span>⌫ Annuler</span>
+                            </button>
+                            <button class="btn-qcm-action btn-vrai" onclick="recordQcmAnswer(true)" title="Touche Flèche Droite (→)">
+                                VRAI <span>→</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="qcm-history-panel">
+                        <div class="qcm-history-header">
+                            <span>Historique Réponses</span>
+                            <div style="display:flex; gap:5px;">
+                                <button class="btn-qcm-subtle" id="qcmCopyBtn" onclick="copyQcmHistory()">Copier tout</button>
+                                <button class="btn-qcm-subtle btn-qcm-danger" onclick="resetQcmHistory()">Effacer</button>
+                            </div>
+                        </div>
+                        <div class="qcm-history-list" id="qcmHistoryList"></div>
+                    </div>
+                </div>
+
+                <!-- BARRE DÉFILANTE DE PRESETS + BOUTON BASCULE WIDGET VRAI/FAUX -->
+                <div class="yt-presets-bar">
+                    <button class="btn-toggle-qcm" id="btnToggleQcmWidget" onclick="toggleQcmWidget()" title="Basculer vers le widget Vrai / Faux (Entraînement QCM)">
+                        <span id="qcmToggleIcon">📝</span> <span id="qcmToggleText">Mode Vrai/Faux</span>
+                    </button>
+                    <div class="presets-divider"></div>
+                    <div class="presets-chips-inline" id="presets-chips-container"></div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<!-- MODAL ÉDITEUR DE PRESETS & QUALITÉ VIDÉO -->
+<div class="modal-overlay" id="presetModal">
+    <div class="modal-card">
+        <div class="modal-header">
+            <span>⚙️ Configuration & Ambiance</span>
+            <button class="btn-del-todo" onclick="closePresetModal()" style="font-size:1.1rem;">✕</button>
+        </div>
+
+        <!-- SÉLECTEUR DE COULEUR D'ACCENTUATION DYNAMIQUE -->
+        <div class="quality-settings-box">
+            <div>
+                <strong>🎨 Couleur d'accentuation :</strong>
+                <div style="font-size:0.68rem; color:var(--text-muted);">Adapte l'accent cyan/lueur à l'image ou choisis une teinte.</div>
+            </div>
+            <select id="accent-theme-select" onchange="changeAccentMode(this.value)">
+                <option value="auto">✨ Auto-adaptative (Fond d'écran)</option>
+                <option value="#38bdf8">💎 Cyan Glacier (Défaut)</option>
+                <option value="#a855f7">🔮 Violet Néon</option>
+                <option value="#ec4899">🌸 Rose Fluo</option>
+                <option value="#22c55e">🍃 Vert Émeraude</option>
+                <option value="#f97316">🔥 Orange Sunset</option>
+                <option value="#eab308">⚡ Jaune Ambre</option>
+                <option value="#06b6d4">🌊 Bleu Turquoise</option>
+            </select>
+        </div>
+
+        <!-- SÉLECTEUR DE POLICE D'ÉCRITURE -->
+        <div class="quality-settings-box">
+            <div>
+                <strong>🔤 Police d'écriture :</strong>
+                <div style="font-size:0.68rem; color:var(--text-muted);">Change le style typographique de l'interface et du timer.</div>
+            </div>
+            <select id="font-theme-select" onchange="changeFontTheme(this.value)">
+                <option value="modern">✨ Moderne (Défaut)</option>
+                <option value="waifu">🌸 Japonaise Waifu (Arrondie)</option>
+                <option value="cyber">⚡ Cyber / Arcade</option>
+                <option value="serif">📖 Élégante Serif</option>
+            </select>
+        </div>
+
+        <!-- SÉLECTEUR DE FOND D'ÉCRAN D'AMBIANCE (VIDÉO YOUTUBE vs GIF / IMAGE PERSONNALISÉE) -->
+        <div class="quality-settings-box" style="flex-direction:column; align-items:stretch; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <strong>🖼️ Fond d'écran d'ambiance :</strong>
+                    <div style="font-size:0.68rem; color:var(--text-muted);">Alterne entre la vidéo YouTube (144p éco) ou ton GIF / Image.</div>
+                </div>
+                <select id="bg-choice-select" onchange="changeBgType(this.value)">
+                    <option value="youtube">🎥 Vidéo YouTube</option>
+                    <option value="custom_image">🖼️ GIF / Image personnalisé(e)</option>
+                </select>
+            </div>
+            <div id="custom-bg-input-container" style="display:none; flex-direction:column; gap:4px;">
+                <div style="font-size:0.68rem; color:var(--text-muted);">
+                    Lien web (https://...gif, jpg, png, webp) OU chemin de fichier local (C:\Users\... ou D:\...) :
+                </div>
+                <div class="custom-bg-input-row">
+                    <input type="text" id="custom-bg-url-input" placeholder="ex: https://site.com/anim.gif ou C:\Users\adami\Desktop\image.gif" onkeydown="if(event.key==='Enter') saveCustomBgUrl()">
+                    <button class="btn-apply-bg" onclick="saveCustomBgUrl()">Appliquer</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ENREGISTREUR DE PRESETS DE FOND D'ÉCRAN (144p FIXÉ PAR DÉFAUT) -->
+        <div class="quality-settings-box" style="flex-direction:column; align-items:stretch; gap:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div>
+                    <strong>💾 Presets de fond d'écran :</strong>
+                    <div style="font-size:0.68rem; color:var(--text-muted);">Sauvegarde tes GIFs/images favoris et change de fond en 1 clic.</div>
+                </div>
+                <span style="font-size:0.65rem; color:var(--text-muted); opacity:0.8;">⚡ Vidéo : 144p auto</span>
+            </div>
+            <div id="bg-presets-list" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+            <div class="custom-bg-input-row">
+                <input type="text" id="bg-preset-name-input" placeholder="Nom du preset (ex: Pluie Tokyo, Néon...)" onkeydown="if(event.key==='Enter') saveCurrentBgAsPreset()">
+                <button class="btn-apply-bg" onclick="saveCurrentBgAsPreset()">+ Sauver fond</button>
+            </div>
+        </div>
+
+        <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px;">
+            Ajoute tes musiques ou playlists YouTube favorites (Nom + Lien URL) :
+        </div>
+        <div class="modal-scrollable" id="preset-editor-rows"></div>
+        <button class="btn-add-preset-row" onclick="addNewPresetRow()">+ Ajouter une nouvelle musique / playlist</button>
+        <button class="btn-main" onclick="savePresetsFromModal()" style="margin-top:4px; padding:10px;">Enregistrer</button>
+    </div>
+</div>
+
+<!-- FOND D'ÉCRAN IMAGE / GIF ANIMÉ -->
+<div id="gif-bg-box">
+    <img id="gif-bg-img" src="" alt="Ambiance Fond">
+</div>
+
+<!-- OVERLAY MINIMALISTE TIMER PLEIN ÉCRAN (CLIC POUR OUVRIR / FERMER OU TOUCHE ECHAP) -->
+<div id="timer-fullscreen-overlay" onclick="toggleFullscreenTimer()">
+    <div class="fullscreen-timer-digits" id="fullscreenTimerDisplay">25:00</div>
+    <div class="fullscreen-timer-hint">Cliquer n'importe où ou touche Échap pour revenir</div>
+</div>
+
+<!-- BOÎTE DU LECTEUR YOUTUBE -->
+<div id="yt-player-box">
+    <iframe id="bg-youtube-iframe" 
+            src="https://www.youtube-nocookie.com/embed/n61ULEU7CO0?autoplay=1&mute=0&controls=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}&vq=tiny" 
+            allow="autoplay; encrypted-media" 
+            referrerpolicy="strict-origin-when-cross-origin">
+    </iframe>
+</div>
+
+<!-- DONNÉES D'AGENDA LOCALES SYNCHRONISÉES (ZÉRO CORS) -->
+<script>
+    /* ==========================================================================
+       CONFIGURATION & ETAT
+       ========================================================================== */
+    const config = {
+        workMin: parseInt(localStorage.getItem('flocus_cfg_work') || '75', 10),
+        shortBreakMin: parseInt(localStorage.getItem('flocus_cfg_short') || '5', 10),
+        longBreakMin: parseInt(localStorage.getItem('flocus_cfg_long') || '20', 10),
+        sessionsBeforeLong: parseInt(localStorage.getItem('flocus_cfg_cycle') || '4', 10),
+        totalSessionsTarget: parseInt(localStorage.getItem('flocus_cfg_total') || '8', 10),
+        autoStart: localStorage.getItem('flocus_cfg_autostart') === 'true'
+    };
+
+    let state = {
+        phase: 'work',
+        isRunning: false,
+        
+        focusTimeRemaining: config.workMin * 60,
+        focusTotalDuration: config.workMin * 60,
+
+        pauseSecondsElapsed: 0,
+        pauseTargetSec: config.shortBreakMin * 60,
+        pauseLabel: 'Petite Pause',
+        hasAlarmFired: false,
+
+        currentSession: 1,
+        
+        videoViewMode: 'bg',
+        isVideoPlaying: true
+    };
+
+    /* ==========================================================================
+       SUIVI DU TEMPS PAR HORODATAGE RÉEL (DATE.NOW() ENTRE CHAQUE CLIC DE BOUTON)
+       ZÉRO DÉRIVE, ZÉRO ERREUR DE SOMMATION, PRÉCISION À LA MILLISECONDE
+       ========================================================================== */
+    const timeTracking = {
+        cumulatedWorkSec: parseInt(localStorage.getItem('flocus_cumulated_work_sec') || localStorage.getItem('flocus_work_sec') || '0', 10),
+        cumulatedPauseSec: parseInt(localStorage.getItem('flocus_cumulated_pause_sec') || localStorage.getItem('flocus_pause_sec') || '0', 10),
+        activeFocusStartedAt: parseInt(localStorage.getItem('flocus_active_focus_started') || '0', 10) || null,
+        activePauseStartedAt: parseInt(localStorage.getItem('flocus_active_pause_started') || '0', 10) || null,
+        focusSegmentEndsAt: parseInt(localStorage.getItem('flocus_focus_ends_at') || '0', 10) || null,
+        pauseAnchorStartedAt: parseInt(localStorage.getItem('flocus_pause_anchor_started') || '0', 10) || null
+    };
+
+    function startActiveFocusSegment() {
+        closeActivePauseSegment();
+        const now = Date.now();
+        timeTracking.activeFocusStartedAt = now;
+        timeTracking.focusSegmentEndsAt = now + (state.focusTimeRemaining * 1000);
+        localStorage.setItem('flocus_active_focus_started', timeTracking.activeFocusStartedAt);
+        localStorage.setItem('flocus_focus_ends_at', timeTracking.focusSegmentEndsAt);
+    }
+
+    function closeActiveFocusSegment() {
+        if (timeTracking.activeFocusStartedAt) {
+            const now = Date.now();
+            let effectiveEnd = now;
+            if (timeTracking.focusSegmentEndsAt && effectiveEnd > timeTracking.focusSegmentEndsAt) {
+                effectiveEnd = timeTracking.focusSegmentEndsAt;
+            }
+            const diffSec = Math.max(0, Math.floor((effectiveEnd - timeTracking.activeFocusStartedAt) / 1000));
+            timeTracking.cumulatedWorkSec += diffSec;
+            timeTracking.activeFocusStartedAt = null;
+            timeTracking.focusSegmentEndsAt = null;
+            localStorage.setItem('flocus_cumulated_work_sec', timeTracking.cumulatedWorkSec);
+            localStorage.removeItem('flocus_active_focus_started');
+            localStorage.removeItem('flocus_focus_ends_at');
+        }
+    }
+
+    function startActivePauseSegment() {
+        closeActiveFocusSegment();
+        if (!timeTracking.activePauseStartedAt) {
+            timeTracking.activePauseStartedAt = Date.now();
+            localStorage.setItem('flocus_active_pause_started', timeTracking.activePauseStartedAt);
+        }
+    }
+
+    function closeActivePauseSegment() {
+        if (timeTracking.activePauseStartedAt) {
+            const now = Date.now();
+            const diffSec = Math.max(0, Math.floor((now - timeTracking.activePauseStartedAt) / 1000));
+            timeTracking.cumulatedPauseSec += diffSec;
+            timeTracking.activePauseStartedAt = null;
+            localStorage.setItem('flocus_cumulated_pause_sec', timeTracking.cumulatedPauseSec);
+            localStorage.removeItem('flocus_active_pause_started');
+        }
+    }
+
+    function getEffectiveWorkSec() {
+        let total = timeTracking.cumulatedWorkSec;
+        if (state.isRunning && state.phase === 'work' && timeTracking.activeFocusStartedAt) {
+            const now = Date.now();
+            let effectiveEnd = now;
+            if (timeTracking.focusSegmentEndsAt && effectiveEnd > timeTracking.focusSegmentEndsAt) {
+                effectiveEnd = timeTracking.focusSegmentEndsAt;
+            }
+            total += Math.max(0, Math.floor((effectiveEnd - timeTracking.activeFocusStartedAt) / 1000));
+        }
+        return total;
+    }
+
+    function getEffectivePauseSec() {
+        let total = timeTracking.cumulatedPauseSec;
+        if ((!state.isRunning || state.phase !== 'work') && timeTracking.activePauseStartedAt) {
+            total += Math.max(0, Math.floor((Date.now() - timeTracking.activePauseStartedAt) / 1000));
+        }
+        return total;
+    }
+
+    function initTimeTracking() {
+        const now = Date.now();
+        if (timeTracking.activeFocusStartedAt) {
+            if (timeTracking.focusSegmentEndsAt && now < timeTracking.focusSegmentEndsAt) {
+                state.phase = 'work';
+                state.isRunning = true;
+                state.focusTimeRemaining = Math.max(0, Math.ceil((timeTracking.focusSegmentEndsAt - now) / 1000));
+            } else {
+                closeActiveFocusSegment();
+                state.isRunning = false;
+                startActivePauseSegment();
+            }
+        } else {
+            startActivePauseSegment();
+        }
+    }
+
+    let secondInterval = null;
+
+    /* ==========================================================================
+       GESTION DU SÉLECTEUR UE PASS
+       ========================================================================== */
+    function loadUENum() {
+        const el = document.getElementById('ue-num');
+        if (el) {
+            const savedUE = localStorage.getItem('flocus_ue_num') || '1';
+            el.value = savedUE;
+        }
+    }
+
+    function saveUENum(val) {
+        const el = document.getElementById('ue-num');
+        const n = Math.max(1, Math.min(12, parseInt(val || '1', 10)));
+        if (el) el.value = n;
+        localStorage.setItem('flocus_ue_num', n);
+    }
+
+    /* ==========================================================================
+       PRESETS YOUTUBE & PLAYLISTS
+       ========================================================================== */
+    const defaultPresets = [
+        { name: "🎵 Lofi Beats", url: "https://www.youtube.com/watch?v=n61ULEU7CO0" },
+        { name: "☕ Lofi Girl Live", url: "https://www.youtube.com/watch?v=jfKfPfyJRdk" },
+        { name: "🔥 Ino Casablanca", url: "https://www.youtube.com/watch?v=j59BgC-bcIQ" },
+        { name: "🥁 Drum & Bass Chill", url: "https://www.youtube.com/watch?v=5rT_mffB7B4" },
+        { name: "🌧️ Pluie Nature", url: "https://www.youtube.com/watch?v=ipf7ifVSeDU" },
+        { name: "🌊 Bruit Blanc", url: "https://www.youtube.com/watch?v=nMfPqeZjc2c" },
+        { name: "🌌 Synthwave Chill", url: "https://www.youtube.com/watch?v=4xDzrJKXOOY" },
+        { name: "🎹 Piano Focus", url: "https://www.youtube.com/watch?v=lCOF9LN_Zxs" },
+        { name: "🎷 Jazz Coffee Shop", url: "https://www.youtube.com/watch?v=Dx5qFachd3A" }
+    ];
+
+    let userPresets = JSON.parse(localStorage.getItem('flocus_user_presets') || 'null') || defaultPresets;
+
+    function renderPresetChips() {
+        const c = document.getElementById('presets-chips-container');
+        c.innerHTML = '';
+        userPresets.forEach(p => {
+            const btn = document.createElement('button');
+            btn.className = 'btn-preset';
+            btn.textContent = p.name;
+            btn.onclick = () => changeYtVideo(p.url, true);
+            c.appendChild(btn);
+        });
+    }
+
+    /* ==========================================================================
+       GESTION DU THÈME & ACCENT DYNAMIQUE AUTO-ADAPTATIF
+       ========================================================================== */
+    const DEFAULT_ACCENT = '#38bdf8';
+
+    function hexToRgb(hex) {
+        let c = hex.replace('#', '').trim();
+        if (c.length === 3) c = c.split('').map(x => x + x).join('');
+        const num = parseInt(c, 16);
+        return {
+            r: (num >> 16) & 255,
+            g: (num >> 8) & 255,
+            b: num & 255
+        };
+    }
+
+    function applyAccentColor(hexColor) {
+        if (!hexColor) hexColor = DEFAULT_ACCENT;
+        const rgb = hexToRgb(hexColor);
+        if (!rgb) return;
+
+        const root = document.documentElement;
+        root.style.setProperty('--accent', hexColor);
+        root.style.setProperty('--accent-glow', `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.40)`);
+        root.style.setProperty('--accent-subtle', `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.15)`);
+        root.style.setProperty('--border-glass', `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.25)`);
+        root.style.setProperty('--border-active', `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.65)`);
+    }
+
+    function changeAccentMode(val) {
+        localStorage.setItem('flocus_accent_mode', val);
+        if (val === 'auto') {
+            extractAndApplyAccentFromCurrentBg();
+            showToast("✨ Couleur d'accentuation auto-adaptative activée !");
+        } else {
+            applyAccentColor(val);
+            showToast(`🎨 Accentuation personnalisée (${val})`);
+        }
+    }
+
+    function loadAccentMode() {
+        const saved = localStorage.getItem('flocus_accent_mode') || 'auto';
+        const select = document.getElementById('accent-theme-select');
+        if (select) select.value = saved;
+
+        if (saved === 'auto') {
+            extractAndApplyAccentFromCurrentBg();
+        } else {
+            applyAccentColor(saved);
+        }
+    }
+
+    let liveYtVideoId = '';
+
+    // Extraction fiable de la palette dominante via serveur local (zéro CORS) avec fallback Canvas
+    async function extractDominantColorFromImg(imgUrl, callback) {
+        if (!imgUrl) return;
+
+        // 1. Extraction côté serveur (Pillow + MEDIANCUT : contourne 100% des blocages CORS et gère GIF/local/web)
+        try {
+            const resp = await fetch(`/api/extract_color?url=${encodeURIComponent(imgUrl)}`);
+            if (resp.ok) {
+                const data = await resp.json();
+                if (data && data.hex && /^#[0-9a-fA-F]{6}$/.test(data.hex)) {
+                    callback(data.hex);
+                    return;
+                }
+            }
+        } catch (e) {
+            // Fallback local si serveur indisponible
+        }
+
+        // 2. Fallback Canvas navigateur
+        const img = new Image();
+        img.crossOrigin = "Anonymous";
+        img.onload = () => {
+            try {
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = 64;
+                canvas.height = 64;
+                ctx.drawImage(img, 0, 0, 64, 64);
+                const data = ctx.getImageData(0, 0, 64, 64).data;
+
+                let bestR = 56, bestG = 189, bestB = 248;
+                let maxScore = -1;
+
+                for (let i = 0; i < data.length; i += 16) {
+                    const r = data[i];
+                    const g = data[i + 1];
+                    const b = data[i + 2];
+                    const a = data[i + 3];
+                    if (a < 128) continue;
+
+                    const max = Math.max(r, g, b);
+                    const min = Math.min(r, g, b);
+                    const delta = max - min;
+                    const brightness = (r + g + b) / 3;
+
+                    if (delta < 20) continue;
+                    if (brightness < 30 || brightness > 240) continue;
+
+                    const saturation = delta / (max || 1);
+                    const score = saturation * 1.5 + (brightness / 255);
+
+                    if (score > maxScore) {
+                        maxScore = score;
+                        bestR = r;
+                        bestG = g;
+                        bestB = b;
+                    }
+                }
+
+                const lum = 0.299 * bestR + 0.587 * bestG + 0.114 * bestB;
+                if (lum < 100) {
+                    const boost = 135 / (lum || 1);
+                    bestR = Math.min(255, Math.round(bestR * boost));
+                    bestG = Math.min(255, Math.round(bestG * boost));
+                    bestB = Math.min(255, Math.round(bestB * boost));
+                }
+
+                const hex = "#" + ((1 << 24) + (bestR << 16) + (bestG << 8) + bestB).toString(16).slice(1);
+                callback(hex);
+            } catch (e) {
+                callback(DEFAULT_ACCENT);
+            }
+        };
+        img.onerror = () => {
+            callback(DEFAULT_ACCENT);
+        };
+        img.src = imgUrl;
+    }
+
+    function extractAndApplyAccentFromCurrentBg() {
+        const mode = localStorage.getItem('flocus_accent_mode') || 'auto';
+        if (mode !== 'auto') return;
+
+        const bgType = localStorage.getItem('flocus_bg_type') || 'youtube';
+
+        if (bgType === 'custom_image') {
+            const rawUrl = localStorage.getItem('flocus_custom_bg_url') || '';
+            const formatted = formatCustomBgUrl(rawUrl) || rawUrl.trim();
+            if (formatted) {
+                extractDominantColorFromImg(formatted, (hex) => {
+                    applyAccentColor(hex);
+                });
+            } else {
+                applyAccentColor(DEFAULT_ACCENT);
+            }
+        } else {
+            // Fond YouTube : priorité à l'ID en lecture réelle (marche aussi en playlist, @chaîne et /releases)
+            const curVid = localStorage.getItem('flocus_cur_video') || '';
+            const parsed = parseYtInput(curVid);
+            const vidId = liveYtVideoId || (parsed && parsed.videoId) || '';
+            if (vidId) {
+                const thumbUrl = `https://img.youtube.com/vi/${vidId}/hqdefault.jpg`;
+                extractDominantColorFromImg(thumbUrl, (hex) => {
+                    applyAccentColor(hex);
+                });
+                return;
+            }
+            applyAccentColor(DEFAULT_ACCENT);
+        }
+    }
+
+    /* ==========================================================================
+       GESTION DU FOND D'ÉCRAN D'AMBIANCE (VIDÉO YOUTUBE vs GIF / IMAGE PERSONNALISÉE)
+       Prend en charge :
+       - URL Web : https://...gif, jpg, png, webp
+       - Fichiers locaux : C:\Users\... ou C:/Users/... (servis via http://localhost:8585/ ou file:///)
+       ========================================================================== */
+    function formatCustomBgUrl(raw) {
+        if (!raw) return '';
+        let url = raw.trim().replace(/^["']|["']$/g, '');
+        if (!url) return '';
+
+        // Si c'est déjà une URL web ou locale HTTP/HTTPS
+        if (/^https?:\/\//i.test(url)) {
+            return url;
+        }
+
+        // Si l'utilisateur colle un chemin du Desktop sous Windows : C:\Users\adami\Desktop\...
+        // Notre serveur local tourne sur C:\Users\adami\Desktop (port 8585).
+        // On convertit pour un chargement direct et fiable à 100%.
+        const desktopNormalized = url.replace(/\\/g, '/');
+        const matchDesktop = desktopNormalized.match(/^[a-zA-Z]:\/Users\/[^\/]+\/Desktop\/(.+)$/i);
+        if (matchDesktop && matchDesktop[1]) {
+            return `http://127.0.0.1:8585/${encodeURI(matchDesktop[1])}`;
+        }
+
+        // Si c'est un nom de fichier relatif simple (ex: mon_gif.gif) présent sur le bureau
+        if (!url.includes(':') && !url.startsWith('/') && !url.startsWith('\\')) {
+            return `http://127.0.0.1:8585/${encodeURI(url.replace(/\\/g, '/'))}`;
+        }
+
+        // Si c'est un chemin absolu Windows ailleurs sur le disque : file:///C:/...
+        if (/^[a-zA-Z]:[\\\/]/i.test(url)) {
+            return 'file:///' + url.replace(/\\/g, '/');
+        }
+
+        return url;
+    }
+
+    function loadBgType() {
+        let savedBg = localStorage.getItem('flocus_bg_type') || 'youtube';
+        // Migration automatique si l'ancien choix était le dino casablanca
+        if (savedBg === 'dino_casablanca') {
+            savedBg = 'custom_image';
+            localStorage.setItem('flocus_bg_type', 'custom_image');
+        }
+
+        const select = document.getElementById('bg-choice-select');
+        if (select) select.value = savedBg;
+
+        const customInput = document.getElementById('custom-bg-url-input');
+        const savedCustomUrl = localStorage.getItem('flocus_custom_bg_url') || '';
+        if (customInput) customInput.value = savedCustomUrl;
+
+        updateCustomBgInputVisibility(savedBg);
+        applyBgType(savedBg);
+    }
+
+    function updateCustomBgInputVisibility(val) {
+        const inputContainer = document.getElementById('custom-bg-input-container');
+        if (inputContainer) {
+            inputContainer.style.display = (val === 'custom_image') ? 'flex' : 'none';
+        }
+    }
+
+    function changeBgType(val) {
+        localStorage.setItem('flocus_bg_type', val);
+        updateCustomBgInputVisibility(val);
+        applyBgType(val);
+        extractAndApplyAccentFromCurrentBg();
+        showToast(val === 'youtube' ? "🎥 Fond Vidéo YouTube activé !" : "🖼️ Fond GIF / Image activé !");
+    }
+
+    function saveCustomBgUrl() {
+        const input = document.getElementById('custom-bg-url-input');
+        if (!input) return;
+        const val = input.value.trim();
+        localStorage.setItem('flocus_custom_bg_url', val);
+        applyBgType('custom_image');
+        extractAndApplyAccentFromCurrentBg();
+        showToast("🖼️ Fond d'ambiance mis à jour !");
+    }
+
+    function applyBgType(val) {
+        const gifImg = document.getElementById('gif-bg-img');
+        if (val === 'custom_image') {
+            document.body.classList.add('bg-is-gif');
+            const customUrl = localStorage.getItem('flocus_custom_bg_url') || '';
+            if (gifImg) {
+                const formatted = formatCustomBgUrl(customUrl);
+                if (formatted) {
+                    gifImg.src = formatted;
+                    gifImg.style.display = 'block';
+                } else {
+                    gifImg.style.display = 'none';
+                }
+            }
+        } else {
+            document.body.classList.remove('bg-is-gif');
+        }
+    }
+
+    /* ==========================================================================
+       GESTION DES PRESETS DE FOND D'ÉCRAN (GIF / IMAGE)
+       ========================================================================== */
+    let bgPresets = JSON.parse(localStorage.getItem('flocus_bg_presets') || '[]');
+
+    function renderBgPresets() {
+        const container = document.getElementById('bg-presets-list');
+        if (!container) return;
+        const currentUrl = (localStorage.getItem('flocus_custom_bg_url') || '').trim();
+        if (!bgPresets || bgPresets.length === 0) {
+            container.innerHTML = '<span style="font-size:0.7rem; color:var(--text-muted); font-style:italic;">Aucun fond enregistré — colle un lien ci-dessus puis clique « + Sauver fond ».</span>';
+            return;
+        }
+        container.innerHTML = '';
+        bgPresets.forEach((p, idx) => {
+            const isActive = currentUrl && p.url === currentUrl;
+            const chip = document.createElement('div');
+            chip.style.cssText = `display:inline-flex; align-items:center; gap:5px; padding:4px 9px; border-radius:6px; font-size:0.74rem; cursor:pointer; border:1px solid ${isActive ? 'var(--accent)' : 'var(--border-subtle)'}; background:${isActive ? 'var(--accent-subtle)' : 'rgba(255,255,255,0.06)'}; color:${isActive ? 'var(--accent)' : 'var(--text-main)'};`;
+
+            const lbl = document.createElement('span');
+            lbl.textContent = p.name;
+            lbl.onclick = () => applyBgPreset(idx);
+
+            const del = document.createElement('span');
+            del.textContent = '✕';
+            del.title = 'Supprimer ce preset';
+            del.style.cssText = 'opacity:0.6; font-size:0.68rem; padding-left:2px;';
+            del.onclick = (e) => { e.stopPropagation(); deleteBgPreset(idx); };
+
+            chip.appendChild(lbl);
+            chip.appendChild(del);
+            container.appendChild(chip);
+        });
+    }
+
+    function saveCurrentBgAsPreset() {
+        const urlInput = document.getElementById('custom-bg-url-input');
+        const nameInput = document.getElementById('bg-preset-name-input');
+        const url = (urlInput && urlInput.value.trim()) || (localStorage.getItem('flocus_custom_bg_url') || '').trim();
+        if (!url) {
+            showToast("⚠️ Colle d'abord un lien/chemin d'image ou GIF !");
+            return;
+        }
+        const name = (nameInput && nameInput.value.trim()) || `Fond ${bgPresets.length + 1}`;
+        const existingIdx = bgPresets.findIndex(p => p.url === url);
+        if (existingIdx !== -1) {
+            bgPresets[existingIdx].name = name;
+        } else {
+            bgPresets.push({ name, url });
+        }
+        localStorage.setItem('flocus_bg_presets', JSON.stringify(bgPresets));
+        localStorage.setItem('flocus_custom_bg_url', url);
+        localStorage.setItem('flocus_bg_type', 'custom_image');
+        const bgSelect = document.getElementById('bg-choice-select');
+        if (bgSelect) bgSelect.value = 'custom_image';
+        updateCustomBgInputVisibility('custom_image');
+        applyBgType('custom_image');
+        extractAndApplyAccentFromCurrentBg();
+        if (nameInput) nameInput.value = '';
+        renderBgPresets();
+        showToast(`💾 Fond « ${name} » enregistré !`);
+    }
+
+    function applyBgPreset(idx) {
+        const p = bgPresets[idx];
+        if (!p) return;
+        localStorage.setItem('flocus_custom_bg_url', p.url);
+        localStorage.setItem('flocus_bg_type', 'custom_image');
+        const customInput = document.getElementById('custom-bg-url-input');
+        if (customInput) customInput.value = p.url;
+        const bgSelect = document.getElementById('bg-choice-select');
+        if (bgSelect) bgSelect.value = 'custom_image';
+        updateCustomBgInputVisibility('custom_image');
+        applyBgType('custom_image');
+        extractAndApplyAccentFromCurrentBg();
+        renderBgPresets();
+        showToast(`🖼️ Fond « ${p.name} » activé !`);
+    }
+
+    function deleteBgPreset(idx) {
+        bgPresets.splice(idx, 1);
+        localStorage.setItem('flocus_bg_presets', JSON.stringify(bgPresets));
+        renderBgPresets();
+    }
+
+    /* ==========================================================================
+       GESTION DES POLICES D'ÉCRITURE (4 THÈMES DONT JAPONAISE WAIFU)
+       ========================================================================== */
+    const FONT_THEMES = {
+        modern: {
+            ui: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+            mono: "'JetBrains Mono', monospace",
+            label: "Moderne"
+        },
+        waifu: {
+            ui: "'M PLUS Rounded 1c', 'Plus Jakarta Sans', sans-serif",
+            mono: "'M PLUS Rounded 1c', sans-serif",
+            label: "Japonaise Waifu 🌸"
+        },
+        cyber: {
+            ui: "'Orbitron', 'Plus Jakarta Sans', sans-serif",
+            mono: "'Orbitron', monospace",
+            label: "Cyber / Arcade ⚡"
+        },
+        serif: {
+            ui: "'Playfair Display', Georgia, serif",
+            mono: "'Playfair Display', Georgia, serif",
+            label: "Élégante Serif 📖"
+        }
+    };
+
+    function applyFontTheme(key) {
+        const theme = FONT_THEMES[key] || FONT_THEMES.modern;
+        document.documentElement.style.setProperty('--font-ui', theme.ui);
+        document.documentElement.style.setProperty('--font-mono', theme.mono);
+    }
+
+    function changeFontTheme(val) {
+        localStorage.setItem('flocus_font_theme', val);
+        applyFontTheme(val);
+        const label = (FONT_THEMES[val] && FONT_THEMES[val].label) || val;
+        showToast(`🔤 Police : ${label}`);
+    }
+
+    function loadFontTheme() {
+        const saved = localStorage.getItem('flocus_font_theme') || 'modern';
+        applyFontTheme(saved);
+        const sel = document.getElementById('font-theme-select');
+        if (sel) sel.value = saved;
+    }
+
+    function openPresetModal() {
+        const rows = document.getElementById('preset-editor-rows');
+        rows.innerHTML = '';
+        userPresets.forEach((p, idx) => {
+            addPresetRowToModal(p.name, p.url, idx);
+        });
+
+        // Qualité vidéo forcée à 144p (tiny) par défaut
+        localStorage.setItem('flocus_yt_quality', 'tiny');
+
+        const accentMode = localStorage.getItem('flocus_accent_mode') || 'auto';
+        const accentSelect = document.getElementById('accent-theme-select');
+        if (accentSelect) accentSelect.value = accentMode;
+
+        const fontMode = localStorage.getItem('flocus_font_theme') || 'modern';
+        const fontSelect = document.getElementById('font-theme-select');
+        if (fontSelect) fontSelect.value = fontMode;
+
+        let bgType = localStorage.getItem('flocus_bg_type') || 'youtube';
+        if (bgType === 'dino_casablanca') bgType = 'custom_image';
+        const bgSelect = document.getElementById('bg-choice-select');
+        if (bgSelect) bgSelect.value = bgType;
+
+        const customInput = document.getElementById('custom-bg-url-input');
+        const savedCustomUrl = localStorage.getItem('flocus_custom_bg_url') || '';
+        if (customInput) customInput.value = savedCustomUrl;
+        updateCustomBgInputVisibility(bgType);
+        renderBgPresets();
+
+        document.getElementById('presetModal').classList.add('open');
+    }
+
+    function addPresetRowToModal(name = "", url = "", idx = null) {
+        const rows = document.getElementById('preset-editor-rows');
+        const div = document.createElement('div');
+        div.className = 'preset-edit-row';
+        div.innerHTML = `
+            <input class="name" type="text" placeholder="Nom du preset" value="${name}">
+            <input class="url" type="text" placeholder="Lien YouTube ou Playlist..." value="${url}">
+            <button class="btn-del-preset-row" onclick="this.parentElement.remove()">✕</button>
+        `;
+        rows.appendChild(div);
+    }
+
+    function addNewPresetRow() {
+        addPresetRowToModal("🎵 Ma Musique / Playlist", "https://www.youtube.com/watch?v=...");
+    }
+
+    function closePresetModal() {
+        document.getElementById('presetModal').classList.remove('open');
+    }
+
+    function savePresetsFromModal() {
+        const rows = document.querySelectorAll('#preset-editor-rows .preset-edit-row');
+        const updated = [];
+        rows.forEach(r => {
+            const name = r.querySelector('.name').value.trim();
+            const url = r.querySelector('.url').value.trim();
+            if (name && url) {
+                updated.push({ name, url });
+            }
+        });
+        if (updated.length > 0) {
+            userPresets = updated;
+            localStorage.setItem('flocus_user_presets', JSON.stringify(userPresets));
+            renderPresetChips();
+        }
+        closePresetModal();
+    }
+
+    /* ==========================================================================
+       GESTION QUALITÉ VIDÉO
+       ========================================================================== */
+    function changeQuality(val) {
+        localStorage.setItem('flocus_yt_quality', val);
+        if (val !== 'default') {
+            sendYtCommand('setPlaybackQuality', [val]);
+            sendYtCommand('setPlaybackQualityRange', [val, val]);
+        }
+    }
+
+    /* ==========================================================================
+       FILE D'ATTENTE YOUTUBE (QUEUE)
+       ========================================================================== */
+    let ytQueue = JSON.parse(localStorage.getItem('flocus_yt_queue') || '[]');
+
+    function renderQueueUI() {
+        const container = document.getElementById('queueContainer');
+        const chips = document.getElementById('queueChips');
+        const count = document.getElementById('queueCount');
+
+        if (!ytQueue || ytQueue.length === 0) {
+            container.style.display = 'none';
+            return;
+        }
+
+        container.style.display = 'flex';
+        count.textContent = ytQueue.length;
+        chips.innerHTML = '';
+
+        ytQueue.forEach((item, index) => {
+            const chip = document.createElement('div');
+            chip.className = 'queue-chip-item';
+            chip.innerHTML = `
+                <span>${index + 1}. ${item.title || 'Vidéo YouTube'}</span>
+                <span class="chip-del" onclick="removeFromQueue(${index})">✕</span>
+            `;
+            chips.appendChild(chip);
+        });
+
+        localStorage.setItem('flocus_yt_queue', JSON.stringify(ytQueue));
+    }
+
+    function addToQueue(url, title = null) {
+        const cleanTitle = title || (url.length > 30 ? url.substring(0, 27) + '...' : url);
+        ytQueue.push({ url, title: cleanTitle });
+        renderQueueUI();
+        showToast("📑 Ajouté à la file d'attente !");
+    }
+
+    function removeFromQueue(index) {
+        ytQueue.splice(index, 1);
+        renderQueueUI();
+    }
+
+    function clearQueue() {
+        ytQueue = [];
+        renderQueueUI();
+    }
+
+    function playNextInQueue() {
+        if (!ytQueue || ytQueue.length === 0) return;
+        let next;
+        if (ytQueue.length > 1) {
+            // Lecture aléatoire de la file
+            const randIdx = Math.floor(Math.random() * ytQueue.length);
+            next = ytQueue.splice(randIdx, 1)[0];
+        } else {
+            next = ytQueue.shift();
+        }
+        // Répétition automatique de la file complète
+        ytQueue.push(next);
+        renderQueueUI();
+        changeYtVideo(next.url, true);
+        showToast("▶ " + (next.title || "Titre suivant"));
+    }
+
+    /* ==========================================================================
+       GESTION DU LECTEUR YOUTUBE & PARSING URL / PLAYLIST
+       ========================================================================== */
+    const ytIframe = document.getElementById('bg-youtube-iframe');
+
+    function sendYtCommand(func, args = []) {
+        try {
+            if (ytIframe && ytIframe.contentWindow) {
+                ytIframe.contentWindow.postMessage(JSON.stringify({
+                    event: 'command',
+                    func: func,
+                    args: args
+                }), '*');
+            }
+        } catch(e) {}
+    }
+
+    // Force en définitif le mode aléatoire et la boucle sur les playlists entières
+    function applyPlaylistModes() {
+        sendYtCommand('setShuffle', [true]);
+        sendYtCommand('setLoop', [true]);
+    }
+
+    function toggleYtPlayPause() {
+        state.isVideoPlaying = !state.isVideoPlaying;
+        if (state.isVideoPlaying) {
+            sendYtCommand('playVideo');
+        } else {
+            sendYtCommand('pauseVideo');
+        }
+    }
+
+    let playedHistory = [];
+    let currentVideoUrl = localStorage.getItem('flocus_cur_video') || '';
+
+    function toggleVideoView() {
+        const playerBox = document.getElementById('yt-player-box');
+        const bentoSlot = document.getElementById('yt-slot-bento');
+        const viewIcon = document.getElementById('viewModeIcon');
+        const viewLabel = document.getElementById('viewModeLabel');
+
+        if (state.videoViewMode === 'bg') {
+            state.videoViewMode = 'card';
+            document.body.classList.remove('mode-bg');
+            document.body.classList.add('mode-card');
+            bentoSlot.appendChild(playerBox);
+            viewIcon.textContent = '🌌';
+            if (viewLabel) viewLabel.textContent = 'Mode Fond';
+        } else {
+            state.videoViewMode = 'bg';
+            document.body.classList.remove('mode-card');
+            document.body.classList.add('mode-bg');
+            document.body.appendChild(playerBox);
+            viewIcon.textContent = '🖼️';
+            if (viewLabel) viewLabel.textContent = 'Vue Carte';
+        }
+    }
+
+    function playNextYtVideo() {
+        if (ytQueue && ytQueue.length > 0) {
+            playNextInQueue();
+        } else {
+            sendYtCommand('nextVideo');
+            showToast("⏭ Vidéo suivante");
+        }
+    }
+
+    function playPrevYtVideo() {
+        if (playedHistory.length > 0) {
+            const prevUrl = playedHistory.pop();
+            changeYtVideo(prevUrl, true, false);
+            showToast("⏮ Vidéo précédente");
+        } else {
+            sendYtCommand('previousVideo');
+            showToast("⏮ Vidéo précédente");
+        }
+    }
+
+    function parseYtInput(urlOrText) {
+        if (!urlOrText) return null;
+        let text = urlOrText.trim();
+
+        // Si l'utilisateur saisit directement @handle (ex: @LofiGirl)
+        if (/^@[a-zA-Z0-9_\-\.]+$/.test(text)) {
+            return { type: 'channel', handle: text.substring(1) };
+        }
+
+        // Si l'utilisateur a omis https://
+        if (!/^https?:\/\//i.test(text) && /(?:youtube\.com|youtu\.be)/i.test(text)) {
+            text = 'https://' + text;
+        }
+
+        // Détection lien direct ID de chaîne YouTube /channel/UC... -> conversion directe en UU (uploads)
+        const directChannelIdMatch = text.match(/(?:youtube\.com|youtu\.be)\/channel\/(UC[a-zA-Z0-9_-]{22})/i);
+        if (directChannelIdMatch) {
+            return { type: 'playlist', listId: 'UU' + directChannelIdMatch[1].substring(2) };
+        }
+
+        // Détection chaîne YouTube @handle (ex: https://www.youtube.com/@LofiGirl ou /releases ou /videos)
+        const channelMatch = text.match(/(?:youtube\.com|youtu\.be)\/@([a-zA-Z0-9_\-\.]+)(?:\/(releases|videos))?/i);
+        if (channelMatch) {
+            return { type: 'channel', handle: channelMatch[1], mode: (channelMatch[2] || 'auto').toLowerCase() };
+        }
+
+        // On n'accepte ensuite QUE les liens réels explicites (http:// ou https://)
+        if (!/^https?:\/\//i.test(text)) {
+            return null;
+        }
+
+        // Détection playlist
+        const listMatch = text.match(/[?&]list=([a-zA-Z0-9_-]+)/);
+        const listId = listMatch ? listMatch[1] : null;
+
+        // Détection vidéo
+        let videoId = null;
+        const vMatch = text.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([\w-]{11})/);
+        if (vMatch) {
+            videoId = vMatch[1];
+        }
+
+        if (listId && !videoId) {
+            return { type: 'playlist', listId: listId };
+        } else if (listId && videoId) {
+            return { type: 'playlist_video', videoId: videoId, listId: listId };
+        } else if (videoId) {
+            return { type: 'video', videoId: videoId };
+        }
+        return null;
+    }
+
+    function isYouTubeUrl(text) {
+        if (!text) return false;
+        const trimmed = text.trim();
+        if (/^@[a-zA-Z0-9_\-\.]+$/.test(trimmed)) return true;
+        return /(?:youtu\.be\/|youtube\.com\/)/i.test(trimmed);
+    }
+
+    // Résolution automatique d'une chaîne @handle (Releases YouTube Music en priorité, sinon Uploads UU)
+    async function resolveChannelHandle(handle, mode = 'auto') {
+        const cleanHandle = handle.replace(/^@/, '');
+        showToast(`🔍 Analyse des sons de @${cleanHandle}...`);
+
+        try {
+            const resp = await fetch(`/api/resolve_channel?h=${encodeURIComponent(cleanHandle)}&mode=${encodeURIComponent(mode)}`);
+            if (resp.ok) {
+                const data = await resp.json();
+                if (data && (data.videoIds || data.playlistId)) {
+                    return data;
+                }
+            }
+        } catch(e) {
+            console.warn("Échec résolution serveur local, tentative directe...", e);
+        }
+
+        // Fallback si serveur indisponible : construction directe si handle est un ID chaîne
+        if (/^UC[a-zA-Z0-9_-]{22}$/.test(cleanHandle)) {
+            return { mode: 'uploads', playlistId: 'UU' + cleanHandle.substring(2) };
+        }
+
+        return null;
+    }
+
+    async function changeYtVideo(urlOrId, forcePlayNow = true, recordHistory = true) {
+        let parsed = parseYtInput(urlOrId);
+        if (!parsed) return;
+
+        // Si c'est un lien de chaîne @handle : détection auto Releases YouTube Music ou Uploads
+        if (parsed.type === 'channel') {
+            const channelHandle = parsed.handle;
+            const resolved = await resolveChannelHandle(channelHandle, parsed.mode || 'auto');
+            if (resolved && resolved.mode === 'releases' && resolved.videoIds && resolved.videoIds.length > 0) {
+                parsed = { type: 'releases', videoIds: resolved.videoIds, handle: channelHandle, totalTracks: resolved.totalTracks || resolved.videoIds.length };
+                showToast(`💿 @${channelHandle} : ${parsed.totalTracks} titres (Releases) en aléatoire !`);
+            } else if (resolved && resolved.playlistId) {
+                parsed = { type: 'playlist', listId: resolved.playlistId, handle: channelHandle };
+                showToast(`🔀 Chaîne @${channelHandle} en aléatoire !`);
+            } else {
+                showToast(`⚠️ Chaîne @${channelHandle} introuvable.`);
+                return;
+            }
+        }
+
+        if (recordHistory && currentVideoUrl && currentVideoUrl !== urlOrId) {
+            playedHistory.push(currentVideoUrl);
+            if (playedHistory.length > 25) playedHistory.shift();
+        }
+        currentVideoUrl = urlOrId;
+        localStorage.setItem('flocus_cur_video', currentVideoUrl);
+
+        const quality = 'tiny';
+        const vqParam = '&vq=tiny';
+        const loopParam = '&loop=1';
+
+        let newSrc = '';
+        if (parsed.type === 'releases') {
+            // Playlist dynamique YouTube (jusqu'à 100 titres aléatoires issus de tous les albums/singles)
+            const pool = parsed.videoIds.slice(0, 100);
+            const firstVid = pool[0];
+            const restVids = pool.slice(1).join(',');
+            liveYtVideoId = firstVid;
+            newSrc = `https://www.youtube-nocookie.com/embed/${firstVid}?playlist=${restVids}&autoplay=1&mute=0&controls=1${loopParam}&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}${vqParam}`;
+        } else if (parsed.type === 'playlist') {
+            liveYtVideoId = '';
+            newSrc = `https://www.youtube-nocookie.com/embed/videoseries?list=${parsed.listId}&autoplay=1&mute=0&controls=1${loopParam}&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}${vqParam}`;
+        } else if (parsed.type === 'playlist_video') {
+            liveYtVideoId = parsed.videoId || '';
+            newSrc = `https://www.youtube-nocookie.com/embed/${parsed.videoId}?list=${parsed.listId}&autoplay=1&mute=0&controls=1${loopParam}&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}${vqParam}`;
+        } else {
+            // Musique seule : AUCUNE boucle sur une seule musique
+            liveYtVideoId = parsed.videoId || '';
+            newSrc = `https://www.youtube-nocookie.com/embed/${parsed.videoId}?autoplay=1&mute=0&controls=1&enablejsapi=1&origin=${encodeURIComponent(window.location.origin)}${vqParam}`;
+        }
+
+        ytIframe.src = newSrc;
+        state.isVideoPlaying = true;
+        extractAndApplyAccentFromCurrentBg();
+
+        setTimeout(() => {
+            if (quality !== 'default') {
+                changeQuality(quality);
+            }
+            if (parsed.type === 'playlist' || parsed.type === 'playlist_video' || parsed.type === 'releases') {
+                applyPlaylistModes();
+            }
+        }, 1200);
+
+        setTimeout(() => {
+            if (parsed.type === 'playlist' || parsed.type === 'playlist_video' || parsed.type === 'releases') {
+                applyPlaylistModes();
+            }
+        }, 2500);
+    }
+
+    function changeVolume(vol) {
+        document.getElementById('vol-pct-txt').textContent = `${vol}%`;
+        sendYtCommand('setVolume', [parseInt(vol, 10)]);
+    }
+
+    /* Écoute des évènements du lecteur YouTube */
+    window.addEventListener('message', (e) => {
+        try {
+            let data = e.data;
+            if (typeof data === 'string') data = JSON.parse(data);
+            if (data.event === 'infoDelivery' && data.info) {
+                if (data.info.videoData && data.info.videoData.video_id) {
+                    const newVidId = data.info.videoData.video_id;
+                    if (newVidId && newVidId !== liveYtVideoId) {
+                        liveYtVideoId = newVidId;
+                        extractAndApplyAccentFromCurrentBg();
+                    }
+                }
+                if (data.info.playerState === 0) { // 0 = Video ENDED
+                    if (ytQueue && ytQueue.length > 0) {
+                        playNextInQueue();
+                    }
+                }
+                if (data.info.playerState === 1) { // 1 = Video PLAYING
+                    applyPlaylistModes();
+                }
+            }
+            if (data.event === 'onStateChange') {
+                if (data.info === 0) {
+                    if (ytQueue && ytQueue.length > 0) {
+                        playNextInQueue();
+                    }
+                }
+                if (data.info === 1) {
+                    applyPlaylistModes();
+                }
+            }
+        } catch(err) {}
+    });
+
+    // Envoi périodique d'écoute d'évènements à l'iframe YouTube
+    setInterval(() => {
+        try {
+            if (ytIframe && ytIframe.contentWindow) {
+                ytIframe.contentWindow.postMessage(JSON.stringify({event: 'listening'}), '*');
+            }
+        } catch(e) {}
+    }, 2500);
+
+    /* ==========================================================================
+       ALARME SONORE DE FIN DE PAUSE (MULTI-TONS ÉNERGIQUE)
+       ========================================================================== */
+    function playAlarm() {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const now = ctx.currentTime;
+            const notes = [659.25, 880, 659.25, 880, 1046.50];
+            notes.forEach((freq, i) => {
+                const startTime = now + (i * 0.28);
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(freq, startTime);
+                gain.gain.setValueAtTime(0.35, startTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, startTime + 0.22);
+                osc.start(startTime);
+                osc.stop(startTime + 0.24);
+            });
+        } catch(e) {}
+    }
+
+    function playShortChime() {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.frequency.setValueAtTime(880, ctx.currentTime);
+            gain.gain.setValueAtTime(0.2, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.4);
+        } catch(e) {}
+    }
+
+    /* ==========================================================================
+       HORLOGE & CALCUL FIN DE SESSION
+       ========================================================================== */
+    function updateClocks() {
+        const now = new Date();
+        const curH = String(now.getHours()).padStart(2, '0');
+        const curM = String(now.getMinutes()).padStart(2, '0');
+        document.getElementById('clock-now').textContent = `${curH}:${curM}`;
+
+        let remainingSec = 0;
+        if (state.phase === 'work') {
+            remainingSec = state.focusTimeRemaining;
+        } else {
+            remainingSec = Math.max(0, state.pauseTargetSec - state.pauseSecondsElapsed);
+        }
+
+        const endTime = new Date(now.getTime() + (remainingSec * 1000));
+        const endH = String(endTime.getHours()).padStart(2, '0');
+        const endM = String(endTime.getMinutes()).padStart(2, '0');
+        document.getElementById('clock-end').textContent = `${endH}:${endM}`;
+    }
+
+    /* ==========================================================================
+       TODO LIST & DÉTECTION MAGIQUE D'URL YOUTUBE
+       ========================================================================== */
+    let todoItems = JSON.parse(localStorage.getItem('flocus_todos') || '[]');
+
+    function saveGoalText() {
+        const val = document.getElementById('session-goal-text').value;
+        localStorage.setItem('flocus_goal_text', val);
+    }
+
+    function loadGoalText() {
+        const val = localStorage.getItem('flocus_goal_text') || '';
+        document.getElementById('session-goal-text').value = val;
+    }
+
+    function renderTodos() {
+        const c = document.getElementById('todo-list-items');
+        c.innerHTML = '';
+        todoItems.forEach((t, i) => {
+            const row = document.createElement('div');
+            row.className = 'todo-item' + (t.done ? ' done' : '');
+            row.innerHTML = `
+                <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo(${i})">
+                <span>${t.text}</span>
+                <button class="btn-del-todo" onclick="deleteTodo(${i})">✕</button>
+            `;
+            c.appendChild(row);
+        });
+        localStorage.setItem('flocus_todos', JSON.stringify(todoItems));
+    }
+
+    function showToast(text) {
+        const toast = document.getElementById('ytMagicToast');
+        toast.textContent = text;
+        toast.style.display = 'block';
+        setTimeout(() => { toast.style.display = 'none'; }, 2400);
+    }
+
+    // FONCTION UNIVERSELLE : GÈRE TÂCHES, LANCEMENT DIRECT OU AJOUT EN FILE D'ATTENTE
+    function handleUniversalInput(action = 'play') {
+        const input = document.getElementById('todo-input');
+        const val = input.value.trim();
+        if (!val) return;
+
+        // Détection lien YouTube (vidéo, playlist ou ID)
+        if (isYouTubeUrl(val)) {
+            if (action === 'queue') {
+                addToQueue(val);
+            } else {
+                changeYtVideo(val, true);
+                showToast("🎵 Musique YouTube lancée !");
+            }
+            input.value = '';
+            return;
+        }
+
+        // Tâche normale
+        todoItems.push({ text: val, done: false });
+        input.value = '';
+        renderTodos();
+    }
+
+    function handleTodoEnter(e) {
+        if (e.key === 'Enter') handleUniversalInput('play');
+    }
+
+    function toggleTodo(i) {
+        todoItems[i].done = !todoItems[i].done;
+        renderTodos();
+    }
+
+    function deleteTodo(i) {
+        todoItems.splice(i, 1);
+        renderTodos();
+    }
+
+    /* ==========================================================================
+       TRAIN POMODORO (WAGONS WORK / PAUSE EN BOUCLE + ALERTE 5 MIN)
+       ========================================================================== */
+    const DEFAULT_POMO_TRAIN = [
+        { type: 'work', min: parseInt(localStorage.getItem('flocus_cfg_work') || '25', 10) || 25, warn5: false },
+        { type: 'pause', min: parseInt(localStorage.getItem('flocus_cfg_short') || '5', 10) || 5, warn5: false }
+    ];
+
+    let pomoTrain = [];
+    try {
+        const savedTrain = JSON.parse(localStorage.getItem('flocus_pomo_train') || 'null');
+        if (Array.isArray(savedTrain) && savedTrain.length >= 2) {
+            pomoTrain = savedTrain;
+        } else {
+            pomoTrain = JSON.parse(JSON.stringify(DEFAULT_POMO_TRAIN));
+        }
+    } catch (e) {
+        pomoTrain = JSON.parse(JSON.stringify(DEFAULT_POMO_TRAIN));
+    }
+
+    let currentWagonIdx = parseInt(localStorage.getItem('flocus_wagon_idx') || '0', 10) || 0;
+    if (currentWagonIdx < 0 || currentWagonIdx >= pomoTrain.length) currentWagonIdx = 0;
+
+    function getCurrentWagon() {
+        return pomoTrain[currentWagonIdx] || pomoTrain[0];
+    }
+
+    function savePomoTrain() {
+        localStorage.setItem('flocus_pomo_train', JSON.stringify(pomoTrain));
+        localStorage.setItem('flocus_wagon_idx', String(currentWagonIdx));
+        const firstWork = pomoTrain.find(w => w.type === 'work');
+        const firstPause = pomoTrain.find(w => w.type === 'pause');
+        if (firstWork) {
+            config.workMin = firstWork.min;
+            localStorage.setItem('flocus_cfg_work', config.workMin);
+        }
+        if (firstPause) {
+            config.shortBreakMin = firstPause.min;
+            localStorage.setItem('flocus_cfg_short', config.shortBreakMin);
+        }
+    }
+
+    function playFiveMinChime() {
+        try {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const freqs = [659.25, 880]; // Mi5 -> La5 doux
+            freqs.forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                const t = ctx.currentTime + i * 0.18;
+                osc.frequency.setValueAtTime(freq, t);
+                gain.gain.setValueAtTime(0.001, t);
+                gain.gain.exponentialRampToValueAtTime(0.18, t + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+                osc.start(t);
+                osc.stop(t + 0.46);
+            });
+        } catch (e) {}
+    }
+
+    function renderPomoTrain() {
+        const track = document.getElementById('pomo-train-track');
+        if (!track) return;
+        track.innerHTML = '';
+
+        pomoTrain.forEach((w, idx) => {
+            if (idx > 0) {
+                const conn = document.createElement('span');
+                conn.className = 'train-connector';
+                conn.textContent = '➔';
+                track.appendChild(conn);
+            }
+
+            const card = document.createElement('div');
+            card.className = `train-wagon ${w.type === 'work' ? 'wagon-work' : 'wagon-pause'}${idx === currentWagonIdx ? ' active-wagon' : ''}`;
+            card.title = `Wagon #${idx + 1} (${w.type === 'work' ? 'Focus' : 'Pause'} ${w.min} min) — Double-clic pour sauter dessus`;
+            card.ondblclick = () => jumpToWagon(idx);
+
+            const typeBtn = document.createElement('button');
+            typeBtn.className = 'wagon-type-btn';
+            typeBtn.textContent = w.type === 'work' ? '⚡ Work' : '☕ Pause';
+            typeBtn.title = 'Cliquer pour basculer Work / Pause';
+            typeBtn.onclick = (e) => { e.stopPropagation(); toggleWagonType(idx); };
+
+            const minInput = document.createElement('input');
+            minInput.type = 'number';
+            minInput.className = 'wagon-min-input';
+            minInput.min = '1';
+            minInput.max = '240';
+            minInput.value = w.min;
+            minInput.title = 'Durée en minutes';
+            minInput.onchange = (e) => updateWagonMin(idx, e.target.value);
+
+            const btn5m = document.createElement('button');
+            btn5m.className = 'wagon-5m-btn' + (w.warn5 ? ' active' : '');
+            btn5m.textContent = '🔔5m';
+            btn5m.title = w.warn5 ? 'Son 5 min avant la fin : ACTIVÉ' : 'Activer un son aux 5 dernières minutes';
+            btn5m.onclick = (e) => { e.stopPropagation(); toggleWagonWarn5(idx); };
+
+            card.appendChild(typeBtn);
+            card.appendChild(minInput);
+            card.appendChild(btn5m);
+
+            if (pomoTrain.length > 2) {
+                const delBtn = document.createElement('button');
+                delBtn.className = 'wagon-del-btn';
+                delBtn.textContent = '✕';
+                delBtn.title = 'Supprimer ce wagon';
+                delBtn.onclick = (e) => { e.stopPropagation(); deletePomoWagon(idx); };
+                card.appendChild(delBtn);
+            }
+
+            track.appendChild(card);
+        });
+
+        // Symbole de boucle à la fin du train
+        const loopIcon = document.createElement('span');
+        loopIcon.className = 'train-connector';
+        loopIcon.textContent = '🔁';
+        loopIcon.title = 'Répète automatiquement en boucle au début du train';
+        track.appendChild(loopIcon);
+    }
+
+    function addPomoWagon() {
+        const last = pomoTrain[pomoTrain.length - 1];
+        const nextType = (last && last.type === 'work') ? 'pause' : 'work';
+        const nextMin = nextType === 'work' ? 20 : 10;
+        pomoTrain.push({ type: nextType, min: nextMin, warn5: false });
+        savePomoTrain();
+        renderPomoTrain();
+        renderDots();
+        showToast(`🚂 Wagon ${nextType === 'work' ? 'Work' : 'Pause'} (${nextMin}m) ajouté !`);
+    }
+
+    function deletePomoWagon(idx) {
+        if (pomoTrain.length <= 2) return;
+        pomoTrain.splice(idx, 1);
+        if (currentWagonIdx >= pomoTrain.length) currentWagonIdx = 0;
+        savePomoTrain();
+        renderPomoTrain();
+        renderDots();
+    }
+
+    function toggleWagonType(idx) {
+        if (!pomoTrain[idx]) return;
+        pomoTrain[idx].type = (pomoTrain[idx].type === 'work') ? 'pause' : 'work';
+        savePomoTrain();
+        renderPomoTrain();
+        renderDots();
+    }
+
+    function updateWagonMin(idx, val) {
+        if (!pomoTrain[idx]) return;
+        const m = Math.max(1, Math.min(240, parseInt(val, 10) || 1));
+        pomoTrain[idx].min = m;
+        savePomoTrain();
+        renderPomoTrain();
+        if (idx === currentWagonIdx && !state.isRunning) {
+            if (pomoTrain[idx].type === 'work' && state.phase === 'work') {
+                state.focusTotalDuration = m * 60;
+                state.focusTimeRemaining = m * 60;
+                state.hasWarn5Fired = false;
+                updateUI();
+            } else if (pomoTrain[idx].type === 'pause' && state.phase !== 'work') {
+                state.pauseTargetSec = m * 60;
+                state.hasWarn5Fired = false;
+                updateUI();
+            }
+        }
+    }
+
+    function toggleWagonWarn5(idx) {
+        if (!pomoTrain[idx]) return;
+        pomoTrain[idx].warn5 = !pomoTrain[idx].warn5;
+        if (idx === currentWagonIdx) state.hasWarn5Fired = false;
+        savePomoTrain();
+        renderPomoTrain();
+        showToast(pomoTrain[idx].warn5 ? `🔔 Alerte 5 min activée sur wagon #${idx + 1}` : `🔕 Alerte 5 min désactivée sur wagon #${idx + 1}`);
+    }
+
+    function resetPomoTrain() {
+        pomoTrain = [
+            { type: 'work', min: 25, warn5: false },
+            { type: 'pause', min: 5, warn5: false }
+        ];
+        currentWagonIdx = 0;
+        savePomoTrain();
+        renderPomoTrain();
+        if (!state.isRunning) {
+            state.phase = 'work';
+            state.focusTotalDuration = 25 * 60;
+            state.focusTimeRemaining = 25 * 60;
+            state.hasWarn5Fired = false;
+            updateUI();
+        }
+        showToast("🚂 Train réinitialisé (25m Work ➔ 5m Pause)");
+    }
+
+    function jumpToWagon(idx) {
+        if (idx < 0 || idx >= pomoTrain.length) return;
+        currentWagonIdx = idx;
+        savePomoTrain();
+        const w = getCurrentWagon();
+        state.hasWarn5Fired = false;
+        if (w.type === 'work') {
+            startFocusSession(w.min);
+        } else {
+            startPauseChrono('short_break', w.min, `Pause (${w.min} min)`);
+        }
+        renderPomoTrain();
+    }
+
+    function advanceToNextWagon(autoRun = true) {
+        currentWagonIdx = (currentWagonIdx + 1) % pomoTrain.length;
+        savePomoTrain();
+        const w = getCurrentWagon();
+        state.hasWarn5Fired = false;
+
+        if (w.type === 'work') {
+            state.currentSession++;
+            if (state.currentSession > Math.max(1, pomoTrain.filter(x => x.type === 'work').length)) {
+                state.currentSession = 1;
+            }
+            if (autoRun) {
+                startFocusSession(w.min);
+            } else {
+                state.phase = 'work';
+                state.focusTotalDuration = w.min * 60;
+                state.focusTimeRemaining = w.min * 60;
+                state.isRunning = false;
+                updateUI();
+            }
+        } else {
+            startPauseChrono('short_break', w.min, `Pause (${w.min} min)`);
+        }
+        renderPomoTrain();
+    }
+
+    function syncConfigInputs() {
+        renderPomoTrain();
+        document.getElementById('autoStartTxt').textContent = config.autoStart ? 'ON' : 'OFF';
+        if (config.autoStart) document.getElementById('btnAutoStart').classList.add('active-toggle');
+    }
+
+    function updateConfig() {
+        savePomoTrain();
+        renderDots();
+    }
+
+    function toggleAutoStart() {
+        config.autoStart = !config.autoStart;
+        localStorage.setItem('flocus_cfg_autostart', config.autoStart);
+        document.getElementById('autoStartTxt').textContent = config.autoStart ? 'ON' : 'OFF';
+        document.getElementById('btnAutoStart').classList.toggle('active-toggle', config.autoStart);
+    }
+
+    function renderDots() {
+        const totalWorkWagons = Math.max(1, pomoTrain.filter(w => w.type === 'work').length);
+        const curWagon = currentWagonIdx + 1;
+        document.getElementById('cur-session-txt').textContent = curWagon;
+        document.getElementById('total-session-txt').textContent = pomoTrain.length;
+        const container = document.getElementById('dots-container');
+        container.innerHTML = '';
+        for (let i = 0; i < pomoTrain.length; i++) {
+            const d = document.createElement('div');
+            d.className = 's-dot';
+            if (i < currentWagonIdx) d.classList.add('completed');
+            else if (i === currentWagonIdx) d.classList.add('active');
+            container.appendChild(d);
+        }
+    }
+
+    function formatClock(seconds) {
+        const m = Math.floor(seconds / 60);
+        const s = seconds % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function formatHMS(totalSec) {
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        if (h > 0) return `${h}h ${String(m).padStart(2, '0')}m`;
+        return `${m}m ${String(totalSec % 60).padStart(2, '0')}s`;
+    }
+
+    function toggleFullscreenTimer() {
+        const isFullscreen = document.body.classList.toggle('fullscreen-timer-active');
+        if (isFullscreen) {
+            updateUI();
+        }
+    }
+
+    /* ==========================================================================
+       AFFICHAGE & RENDU DU CHRONO
+       ========================================================================== */
+    function updateUI() {
+        const display = document.getElementById('timerDisplay');
+        const fsDisplay = document.getElementById('fullscreenTimerDisplay');
+        const badge = document.getElementById('statusBadge');
+        const icon = document.getElementById('statusIcon');
+        const label = document.getElementById('statusLabel');
+        const pBar = document.getElementById('progressBar');
+
+        const clockText = (state.phase === 'work') ? formatClock(state.focusTimeRemaining) : formatClock(state.pauseSecondsElapsed);
+
+        if (state.phase === 'work') {
+            display.textContent = clockText;
+            display.classList.remove('overtime');
+            if (fsDisplay) {
+                fsDisplay.textContent = clockText;
+                fsDisplay.classList.remove('overtime');
+            }
+            badge.className = 'status-badge' + (state.isRunning ? '' : ' in-pause');
+            icon.textContent = state.isRunning ? '⚡' : '⏸️';
+            label.textContent = state.isRunning ? 'Session Focus' : 'Focus en Pause';
+
+            const elapsed = state.focusTotalDuration - state.focusTimeRemaining;
+            const pct = state.focusTotalDuration > 0 ? Math.min(100, Math.max(0, (elapsed / state.focusTotalDuration) * 100)) : 0;
+            pBar.style.width = `${pct}%`;
+            pBar.classList.remove('overtime');
+        } else {
+            display.textContent = clockText;
+            if (fsDisplay) {
+                fsDisplay.textContent = clockText;
+            }
+            
+            const isOver = state.pauseSecondsElapsed >= state.pauseTargetSec;
+            if (isOver) {
+                display.classList.add('overtime');
+                if (fsDisplay) fsDisplay.classList.add('overtime');
+                badge.className = 'status-badge overtime';
+                icon.textContent = '🚨';
+                label.textContent = `${state.pauseLabel} terminée ! (+${formatClock(state.pauseSecondsElapsed - state.pauseTargetSec)})`;
+                pBar.style.width = '100%';
+                pBar.classList.add('overtime');
+            } else {
+                display.classList.remove('overtime');
+                if (fsDisplay) fsDisplay.classList.remove('overtime');
+                badge.className = 'status-badge in-pause';
+                icon.textContent = state.phase === 'meal' ? '🥪' : '☕';
+                label.textContent = `${state.pauseLabel} (Cible: ${Math.floor(state.pauseTargetSec / 60)}m)`;
+                const pct = (state.pauseSecondsElapsed / state.pauseTargetSec) * 100;
+                pBar.style.width = `${Math.min(100, pct)}%`;
+                pBar.classList.remove('overtime');
+            }
+        }
+
+        const btn = document.getElementById('btnPlayPause');
+        const playIcon = document.getElementById('playIcon');
+        const playLabel = document.getElementById('playLabel');
+
+        if (state.phase === 'work') {
+            if (state.isRunning) {
+                btn.classList.add('paused');
+                playIcon.textContent = '⏸';
+                playLabel.textContent = 'Mettre en Pause';
+            } else {
+                btn.classList.remove('paused');
+                playIcon.textContent = '▶';
+                playLabel.textContent = state.focusTimeRemaining < state.focusTotalDuration ? 'Reprendre' : 'Démarrer Focus';
+            }
+        } else {
+            btn.classList.remove('paused');
+            playIcon.textContent = '⚡';
+            playLabel.textContent = 'Terminer Pause & Reprendre Focus';
+        }
+
+        const currentWorkSec = getEffectiveWorkSec();
+        const currentPauseSec = getEffectivePauseSec();
+        document.getElementById('displayWorkTime').textContent = formatHMS(currentWorkSec);
+        document.getElementById('displayPauseTime').textContent = formatHMS(currentPauseSec);
+
+        // MISE À JOUR EN DIRECT DE L'ARÈNE DUEL FOCUS vs PAUSE
+        const duelBar = document.getElementById('duelArenaBar');
+        const duelFillFocus = document.getElementById('duelFillFocus');
+        const duelClashNode = document.getElementById('duelClashNode');
+        const duelLeftTxt = document.getElementById('duelLeftTxt');
+        const duelRightTxt = document.getElementById('duelRightTxt');
+        const tileFocus = document.getElementById('statTileFocus');
+        const tilePause = document.getElementById('statTilePause');
+        const focusBadge = document.getElementById('duelFocusBadge');
+        const pauseBadge = document.getElementById('duelPauseBadge');
+
+        if (duelBar && duelFillFocus && duelClashNode) {
+            const totalBattleSec = currentWorkSec + currentPauseSec;
+            const rawFocusPct = totalBattleSec > 0 ? (currentWorkSec / totalBattleSec) * 100 : 50;
+            const focusPctRound = Math.round(rawFocusPct);
+            const pausePctRound = 100 - focusPctRound;
+            const visualPct = Math.max(8, Math.min(92, rawFocusPct));
+
+            duelFillFocus.style.width = `${visualPct}%`;
+            duelClashNode.style.left = `${visualPct}%`;
+
+            const isFocusAttacking = (state.phase === 'work' && state.isRunning);
+            duelBar.classList.toggle('focus-pushing', isFocusAttacking);
+            duelBar.classList.toggle('pause-pushing', !isFocusAttacking);
+
+            if (tileFocus && tilePause) {
+                tileFocus.classList.toggle('duel-attacker-focus', isFocusAttacking);
+                tileFocus.classList.toggle('duel-defender', !isFocusAttacking);
+                tilePause.classList.toggle('duel-attacker-pause', !isFocusAttacking);
+                tilePause.classList.toggle('duel-defender', isFocusAttacking);
+            }
+
+            if (isFocusAttacking) {
+                duelLeftTxt.textContent = `⚡ FOCUS POUSSE (${focusPctRound}%)`;
+                duelRightTxt.textContent = `${pausePctRound}% ⏸️`;
+                if (focusBadge) focusBadge.textContent = focusPctRound >= 70 ? '👑 DOMINE' : '⚔️ ATTAQUE';
+                if (pauseBadge) pauseBadge.textContent = '🛡️ RECULE';
+            } else {
+                duelLeftTxt.textContent = `⚡ ${focusPctRound}%`;
+                duelRightTxt.textContent = `PAUSE ATTAQUE (${pausePctRound}%) 🔥`;
+                if (focusBadge) focusBadge.textContent = focusPctRound < 50 ? '⚠️ EN DANGER' : '🛡️ SUBIT';
+                if (pauseBadge) pauseBadge.textContent = '🔥 GRIGNOTE';
+            }
+        }
+
+        // Affichage en parenthèses du temps de travail projeté à la fin du focus en cours
+        const projectedEl = document.getElementById('displayProjectedWorkTime');
+        if (projectedEl) {
+            if (state.phase === 'work' && state.focusTimeRemaining > 0) {
+                const totalAtEnd = currentWorkSec + state.focusTimeRemaining;
+                projectedEl.textContent = `(${formatHMS(totalAtEnd)})`;
+                projectedEl.style.display = 'inline';
+                projectedEl.title = "Projection du cumul journée à la fin de cette session";
+            } else {
+                projectedEl.style.display = 'none';
+            }
+        }
+
+        renderDots();
+        updateClocks();
+    }
+
+    /* ==========================================================================
+       BOUCLE SECONDE BASÉE SUR L'HORODATAGE RÉEL (DATE.NOW())
+       ========================================================================== */
+    function tick() {
+        const now = Date.now();
+        const curWagon = getCurrentWagon();
+
+        if (state.isRunning && state.phase === 'work') {
+            if (timeTracking.focusSegmentEndsAt) {
+                state.focusTimeRemaining = Math.max(0, Math.ceil((timeTracking.focusSegmentEndsAt - now) / 1000));
+            }
+
+            // Alerte sonore aux 5 dernières minutes si activée sur ce wagon
+            if (curWagon && curWagon.warn5 && curWagon.min > 5 && state.focusTimeRemaining <= 300 && state.focusTimeRemaining > 0 && !state.hasWarn5Fired) {
+                state.hasWarn5Fired = true;
+                playFiveMinChime();
+                showToast("🔔 Plus que 5 minutes sur ce wagon Focus !");
+            }
+
+            if (state.focusTimeRemaining <= 0) {
+                playShortChime();
+                handleFocusEnd();
+            }
+        } else {
+            if (state.phase !== 'work') {
+                if (timeTracking.pauseAnchorStartedAt) {
+                    state.pauseSecondsElapsed = Math.max(0, Math.floor((now - timeTracking.pauseAnchorStartedAt) / 1000));
+                } else {
+                    timeTracking.pauseAnchorStartedAt = now;
+                    state.pauseSecondsElapsed = 0;
+                }
+
+                const pauseRem = Math.max(0, state.pauseTargetSec - state.pauseSecondsElapsed);
+                if (curWagon && curWagon.warn5 && curWagon.min > 5 && pauseRem <= 300 && pauseRem > 0 && !state.hasWarn5Fired) {
+                    state.hasWarn5Fired = true;
+                    playFiveMinChime();
+                    showToast("🔔 Plus que 5 minutes de pause !");
+                }
+
+                if (state.pauseSecondsElapsed >= state.pauseTargetSec && !state.hasAlarmFired) {
+                    state.hasAlarmFired = true;
+                    playAlarm();
+
+                    // Si Auto-start est actif : enchaînement direct vers le wagon suivant du train
+                    if (config.autoStart) {
+                        setTimeout(() => {
+                            closeActivePauseSegment();
+                            advanceToNextWagon(true);
+                        }, 1200);
+                    }
+                }
+            }
+        }
+
+        updateUI();
+    }
+
+    function handleFocusEnd() {
+        state.isRunning = false;
+        closeActiveFocusSegment();
+        advanceToNextWagon(config.autoStart);
+    }
+
+    function startPauseChrono(phase, minutes, label) {
+        state.phase = phase;
+        state.pauseSecondsElapsed = 0;
+        state.pauseTargetSec = minutes * 60;
+        state.pauseLabel = label;
+        state.hasAlarmFired = false;
+        state.hasWarn5Fired = false;
+        state.isRunning = false;
+
+        closeActiveFocusSegment();
+        startActivePauseSegment();
+        timeTracking.pauseAnchorStartedAt = Date.now();
+        localStorage.setItem('flocus_pause_anchor_started', timeTracking.pauseAnchorStartedAt);
+
+        sendYtCommand('pauseVideo');
+        updateUI();
+    }
+
+    function forcePauseChrono(phase, minutes, label) {
+        startPauseChrono(phase, minutes, label);
+    }
+
+    function forcePhase(target) {
+        if (target === 'work') {
+            startFocusSession();
+        }
+    }
+
+    function startFocusSession(customMin = null) {
+        const w = getCurrentWagon();
+        const mins = customMin || (w && w.type === 'work' ? w.min : config.workMin);
+        state.phase = 'work';
+        state.focusTotalDuration = mins * 60;
+        state.focusTimeRemaining = mins * 60;
+        state.hasWarn5Fired = false;
+        state.isRunning = true;
+
+        startActiveFocusSegment();
+
+        sendYtCommand('playVideo');
+        updateUI();
+    }
+
+    function togglePlayPause() {
+        if (state.phase === 'work') {
+            state.isRunning = !state.isRunning;
+            if (state.isRunning) {
+                startActiveFocusSegment();
+                sendYtCommand('playVideo');
+            } else {
+                closeActiveFocusSegment();
+                startActivePauseSegment();
+                sendYtCommand('pauseVideo');
+            }
+        } else {
+            closeActivePauseSegment();
+            advanceToNextWagon(true);
+            return;
+        }
+        updateUI();
+    }
+
+    function skipPhase() {
+        if (state.phase === 'work') {
+            state.isRunning = false;
+            closeActiveFocusSegment();
+            advanceToNextWagon(true);
+        } else {
+            closeActivePauseSegment();
+            advanceToNextWagon(true);
+        }
+    }
+
+    function resetCurrentSession() {
+        const w = getCurrentWagon();
+        state.isRunning = false;
+        state.hasWarn5Fired = false;
+        if (state.phase === 'work') {
+            closeActiveFocusSegment();
+            startActivePauseSegment();
+            const mins = (w && w.type === 'work') ? w.min : config.workMin;
+            state.focusTimeRemaining = mins * 60;
+            state.focusTotalDuration = mins * 60;
+            timeTracking.activeFocusStartedAt = null;
+            timeTracking.focusSegmentEndsAt = null;
+            localStorage.removeItem('flocus_active_focus_started');
+            localStorage.removeItem('flocus_focus_ends_at');
+        } else {
+            state.pauseSecondsElapsed = 0;
+            state.hasAlarmFired = false;
+            timeTracking.pauseAnchorStartedAt = Date.now();
+        }
+        updateUI();
+    }
+
+    function resetDayStats() {
+        if (confirm("Réinitialiser le cumul de travail et de pause de la journée ?")) {
+            timeTracking.cumulatedWorkSec = 0;
+            timeTracking.cumulatedPauseSec = 0;
+            timeTracking.activeFocusStartedAt = null;
+            timeTracking.activePauseStartedAt = null;
+            timeTracking.focusSegmentEndsAt = null;
+            timeTracking.pauseAnchorStartedAt = null;
+
+            localStorage.setItem('flocus_cumulated_work_sec', '0');
+            localStorage.setItem('flocus_cumulated_pause_sec', '0');
+            localStorage.removeItem('flocus_active_focus_started');
+            localStorage.removeItem('flocus_active_pause_started');
+            localStorage.removeItem('flocus_focus_ends_at');
+            localStorage.removeItem('flocus_pause_anchor_started');
+            localStorage.setItem('flocus_work_sec', '0');
+            localStorage.setItem('flocus_pause_sec', '0');
+
+            state.currentSession = 1;
+            updateUI();
+        }
+    }
+
+    // ==========================================
+    // LOGIQUE DU WIDGET VRAI / FAUX (ENTRAÎNEMENT QCM)
+    // Synchronisé avec la clé localStorage 'qcm_state' (identique à vrai_faux.html)
+    // ==========================================
+    let bentoMode = localStorage.getItem('flocus_bento_mode') || 'workspace';
+
+    let qcmState = {
+        currentQcm: 23,
+        currentItemIdx: 0,
+        currentAnswers: [],
+        history: []
+    };
+
+    const QCM_ITEMS = ['A', 'B', 'C', 'D', 'E'];
+
+    function loadQcmState() {
+        const saved = localStorage.getItem('qcm_state');
+        if (saved) {
+            try {
+                const parsed = JSON.parse(saved);
+                qcmState = { ...qcmState, ...parsed };
+            } catch (e) {
+                console.error("Erreur de lecture de qcm_state :", e);
+            }
+        }
+    }
+
+    function saveQcmState() {
+        localStorage.setItem('qcm_state', JSON.stringify(qcmState));
+    }
+
+    function toggleQcmWidget() {
+        if (bentoMode === 'workspace') {
+            bentoMode = 'qcm';
+        } else {
+            bentoMode = 'workspace';
+        }
+        localStorage.setItem('flocus_bento_mode', bentoMode);
+        applyBentoMode();
+    }
+
+    function applyBentoMode() {
+        const workspaceView = document.getElementById('bento-workspace-view');
+        const qcmView = document.getElementById('bento-qcm-view');
+        const btnToggle = document.getElementById('btnToggleQcmWidget');
+        const iconSpan = document.getElementById('qcmToggleIcon');
+        const textSpan = document.getElementById('qcmToggleText');
+
+        if (!workspaceView || !qcmView || !btnToggle) return;
+
+        if (bentoMode === 'qcm') {
+            workspaceView.style.display = 'none';
+            qcmView.style.display = 'flex';
+            btnToggle.classList.add('active');
+            if (iconSpan) iconSpan.textContent = '🎵';
+            if (textSpan) textSpan.textContent = 'Mode Musique/Todo';
+            renderQcm();
+        } else {
+            workspaceView.style.display = 'flex';
+            qcmView.style.display = 'none';
+            btnToggle.classList.remove('active');
+            if (iconSpan) iconSpan.textContent = '📝';
+            if (textSpan) textSpan.textContent = 'Mode Vrai/Faux';
+        }
+    }
+
+    function recordQcmAnswer(isTrue) {
+        if (qcmState.currentItemIdx >= QCM_ITEMS.length) return;
+
+        qcmState.currentAnswers.push(isTrue);
+
+        // Flash visuel central du texte VRAI / FAUX
+        const resultEl = document.getElementById('qcmResult');
+        if (resultEl) {
+            resultEl.textContent = isTrue ? 'VRAI' : 'FAUX';
+            resultEl.className = 'qcm-result-txt ' + (isTrue ? 'res-vrai' : 'res-faux');
+        }
+
+        qcmState.currentItemIdx++;
+
+        // Quand les 5 items (A, B, C, D, E) sont complétés
+        if (qcmState.currentItemIdx === QCM_ITEMS.length) {
+            qcmState.history.unshift({
+                qcm: qcmState.currentQcm,
+                answers: [...qcmState.currentAnswers]
+            });
+
+            // Passage automatique au QCM suivant
+            qcmState.currentQcm++;
+            qcmState.currentItemIdx = 0;
+            qcmState.currentAnswers = [];
+        }
+
+        saveQcmState();
+        renderQcm();
+    }
+
+    function undoQcmAnswer() {
+        if (qcmState.currentItemIdx > 0) {
+            // Annuler dans le QCM en cours
+            qcmState.currentItemIdx--;
+            qcmState.currentAnswers.pop();
+            const resultEl = document.getElementById('qcmResult');
+            if (resultEl) {
+                resultEl.textContent = '--';
+                resultEl.className = 'qcm-result-txt';
+            }
+        } else if (qcmState.history.length > 0) {
+            // Annuler le dernier QCM enregistré dans l'historique
+            const lastSession = qcmState.history.shift();
+            qcmState.currentQcm = lastSession.qcm;
+            qcmState.currentAnswers = lastSession.answers;
+            qcmState.currentItemIdx = qcmState.currentAnswers.length;
+
+            qcmState.currentItemIdx--;
+            qcmState.currentAnswers.pop();
+
+            const resultEl = document.getElementById('qcmResult');
+            if (resultEl) {
+                resultEl.textContent = '--';
+                resultEl.className = 'qcm-result-txt';
+            }
+        }
+        saveQcmState();
+        renderQcm();
+    }
+
+    function stepQcmNumber(delta) {
+        const nextNum = Math.max(1, (parseInt(qcmState.currentQcm, 10) || 1) + delta);
+        qcmState.currentQcm = nextNum;
+        saveQcmState();
+        renderQcm();
+    }
+
+    function editQcmNumber() {
+        const val = prompt("Définir le numéro du QCM :", qcmState.currentQcm);
+        if (val !== null && !isNaN(val) && val.trim() !== '') {
+            qcmState.currentQcm = parseInt(val.trim(), 10);
+            qcmState.currentItemIdx = 0;
+            qcmState.currentAnswers = [];
+            const resultEl = document.getElementById('qcmResult');
+            if (resultEl) {
+                resultEl.textContent = '--';
+                resultEl.className = 'qcm-result-txt';
+            }
+            saveQcmState();
+            renderQcm();
+        }
+    }
+
+    function copyQcmHistory() {
+        if (qcmState.history.length === 0) return;
+
+        // Ordre chronologique pour la copie
+        const chronological = [...qcmState.history].reverse();
+        const text = chronological.map(item => {
+            const trueLetters = [];
+            item.answers.forEach((ans, i) => {
+                if (ans) trueLetters.push(QCM_ITEMS[i]);
+            });
+            const lettersStr = trueLetters.length > 0 ? trueLetters.join('') : 'F';
+            return `QCM ${item.qcm}: ${lettersStr}`;
+        }).join('\n');
+
+        navigator.clipboard.writeText(text).then(() => {
+            const btn = document.getElementById('qcmCopyBtn');
+            if (btn) {
+                const originalText = btn.textContent;
+                btn.textContent = 'Copié !';
+                setTimeout(() => { btn.textContent = originalText; }, 1500);
+            }
+        }).catch(err => {
+            console.error("Erreur de copie :", err);
+        });
+    }
+
+    function resetQcmHistory() {
+        if (confirm("Effacer tout l'historique des réponses QCM ?")) {
+            qcmState.history = [];
+            saveQcmState();
+            renderQcm();
+        }
+    }
+
+    function renderQcm() {
+        const titleEl = document.getElementById('qcmTitle');
+        if (titleEl) {
+            titleEl.textContent = `QCM ${qcmState.currentQcm}`;
+        }
+
+        // Rendu des pastilles A, B, C, D, E
+        const dots = document.querySelectorAll('#itemTracker .item-dot');
+        dots.forEach((dot, idx) => {
+            dot.className = 'item-dot';
+            if (idx === qcmState.currentItemIdx) {
+                dot.classList.add('current');
+            } else if (idx < qcmState.currentItemIdx) {
+                const ans = qcmState.currentAnswers[idx];
+                dot.classList.add(ans ? 'vrai' : 'faux');
+            }
+        });
+
+        // Rendu de l'historique
+        const historyList = document.getElementById('qcmHistoryList');
+        if (historyList) {
+            if (qcmState.history.length === 0) {
+                historyList.innerHTML = '<div style="color:var(--text-muted); font-size:0.75rem; text-align:center; padding:15px 0;">Aucune réponse enregistrée</div>';
+            } else {
+                historyList.innerHTML = qcmState.history.map(item => {
+                    const letters = [];
+                    const breakdown = item.answers.map((ans, i) => {
+                        if (ans) letters.push(QCM_ITEMS[i]);
+                        return `<span class="${ans ? 'ans-true' : 'ans-false'}">${QCM_ITEMS[i]}:${ans ? 'V' : 'F'}</span>`;
+                    }).join(' ');
+
+                    const badgeContent = letters.length > 0 ? letters.join('') : 'F';
+
+                    return `
+                        <div class="qcm-history-card">
+                            <span class="qcm-card-num">QCM ${item.qcm}</span>
+                            <div class="qcm-card-breakdown">${breakdown}</div>
+                            <span class="qcm-card-badge">${badgeContent}</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+    }
+
+    // ÉCOUTEUR CLAVIER GLOBAL POUR LE MODE VRAI / FAUX
+    window.addEventListener('keydown', (e) => {
+        // Ne jamais intercepter si l'utilisateur est en train de taper dans un champ
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        if (tag === 'input' || tag === 'textarea' || (e.target && e.target.isContentEditable)) {
+            return;
+        }
+
+        if (bentoMode === 'qcm') {
+            if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                recordQcmAnswer(false);
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                recordQcmAnswer(true);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                stepQcmNumber(1);
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                stepQcmNumber(-1);
+            } else if (e.key === 'Backspace') {
+                e.preventDefault();
+                undoQcmAnswer();
+            }
+        }
+
+        // Touche Échap pour quitter le mode plein écran du timer
+        if (e.key === 'Escape' && document.body.classList.contains('fullscreen-timer-active')) {
+            toggleFullscreenTimer();
+        }
+    });
+
+    // ==========================================
+    // WIDGET GOOGLE AGENDA (PROCHAIN ÉVÉNEMENT + ÉTAT DÉCONNECTÉ)
+    // ==========================================
+    let cachedAgendaEvents = [];
+    let agendaConnected = false;
+
+    function fetchFlocusAgenda(manual = false) {
+        let gotData = false;
+        if (window.FLOCUS_AGENDA_DATA && Array.isArray(window.FLOCUS_AGENDA_DATA.events) && window.FLOCUS_AGENDA_DATA.events.length > 0) {
+            cachedAgendaEvents = window.FLOCUS_AGENDA_DATA.events;
+            agendaConnected = true;
+            gotData = true;
+            updateNextAgendaEventUI();
+        }
+
+        ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') ? fetch('http://127.0.0.1:8585/flocus_agenda.json?t=' + Date.now()) : Promise.reject(new Error('offline')))
+            .then(res => {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+            })
+            .then(data => {
+                if (data && Array.isArray(data.events) && data.events.length > 0) {
+                    cachedAgendaEvents = data.events;
+                    agendaConnected = true;
+                    localStorage.setItem('flocus_cached_agenda', JSON.stringify(cachedAgendaEvents));
+                    updateNextAgendaEventUI();
+                    if (manual) showToast('✅ Google Agenda reconnecté !');
+                } else {
+                    agendaConnected = false;
+                    updateNextAgendaEventUI();
+                    if (manual) showToast('⚠️ Agenda vide ou indisponible.');
+                }
+            })
+            .catch(() => {
+                if (!gotData) {
+                    agendaConnected = false;
+                    updateNextAgendaEventUI();
+                    if (manual) showToast('⚠️ Impossible de joindre Google Agenda (serveur/synchro hors ligne).');
+                }
+            });
+    }
+
+    function reconnectAgenda() {
+        const btn = document.getElementById('btnAgendaReconnect');
+        if (btn) btn.textContent = '⏳ Connexion...';
+        fetchFlocusAgenda(true);
+        setTimeout(() => {
+            if (btn) btn.textContent = '🔄 Reconnecter';
+        }, 1200);
+    }
+
+    function showAgendaOfflineState(reasonText = 'Agenda non connecté') {
+        const pill = document.getElementById('agendaPill');
+        const titleEl = document.getElementById('agendaTitle');
+        const timeEl = document.getElementById('agendaTime');
+        const tagEl = document.getElementById('agendaTag');
+        const btnReconnect = document.getElementById('btnAgendaReconnect');
+        if (!pill) return;
+
+        pill.style.display = 'flex';
+        if (tagEl) {
+            tagEl.textContent = 'HORS LIGNE';
+            tagEl.style.borderColor = 'rgba(239, 68, 68, 0.55)';
+        }
+        if (titleEl) titleEl.textContent = '⚠️ ' + reasonText;
+        if (timeEl) timeEl.style.display = 'none';
+        if (btnReconnect) btnReconnect.style.display = 'inline-flex';
+    }
+
+    function updateNextAgendaEventUI() {
+        const pill = document.getElementById('agendaPill');
+        const titleEl = document.getElementById('agendaTitle');
+        const timeEl = document.getElementById('agendaTime');
+        const tagEl = document.getElementById('agendaTag');
+        const btnReconnect = document.getElementById('btnAgendaReconnect');
+        if (!pill || !titleEl || !timeEl) return;
+
+        if (!cachedAgendaEvents || cachedAgendaEvents.length === 0) {
+            showAgendaOfflineState('Agenda non connecté');
+            return;
+        }
+
+        const now = new Date();
+        let currentOrNext = null;
+        let isNow = false;
+
+        for (const ev of cachedAgendaEvents) {
+            if (!ev.start) continue;
+            const startDt = new Date(ev.start);
+            const endDt = ev.end ? new Date(ev.end) : new Date(startDt.getTime() + 3600000);
+
+            if (now >= startDt && now <= endDt) {
+                currentOrNext = ev;
+                isNow = true;
+                break;
+            }
+            if (startDt > now) {
+                currentOrNext = ev;
+                isNow = false;
+                break;
+            }
+        }
+
+        if (!currentOrNext) {
+            showAgendaOfflineState('Agenda non synchronisé / expiré');
+            return;
+        }
+
+        pill.style.display = 'flex';
+        titleEl.textContent = currentOrNext.title || 'Événement Agenda';
+        timeEl.style.display = 'inline';
+        if (btnReconnect) btnReconnect.style.display = 'none';
+
+        if (tagEl) {
+            tagEl.textContent = isNow ? 'EN COURS' : 'À SUIVRE';
+            tagEl.style.borderColor = isNow ? 'var(--accent)' : 'var(--border-subtle)';
+        }
+
+        const startDt = new Date(currentOrNext.start);
+        const hS = String(startDt.getHours()).padStart(2, '0');
+        const mS = String(startDt.getMinutes()).padStart(2, '0');
+
+        let timeLabel = `${hS}:${mS}`;
+        if (currentOrNext.end) {
+            const endDt = new Date(currentOrNext.end);
+            const hE = String(endDt.getHours()).padStart(2, '0');
+            const mE = String(endDt.getMinutes()).padStart(2, '0');
+            timeLabel = `${hS}:${mS} - ${hE}:${mE}`;
+        }
+        timeEl.textContent = timeLabel;
+    }
+
+    // Initialisation
+    loadFontTheme();
+    loadAccentMode();
+    loadQcmState();
+    initTimeTracking();
+    loadBgType();
+    loadUENum();
+    syncConfigInputs();
+    renderPresetChips();
+    loadGoalText();
+    renderTodos();
+    renderQueueUI();
+    applyBentoMode();
+    updateNextAgendaEventUI();
+    fetchFlocusAgenda();
+    setInterval(fetchFlocusAgenda, 60000);
+    setInterval(updateNextAgendaEventUI, 10000);
+
+    /* ==========================================================================
+       COMMUNICATION BIDIRECTIONNELLE DISCORD (PILOTAGE MUSIQUE & FOCUS EN DIRECT)
+       ========================================================================== */
+    let isPollingDiscord = false;
+    async function syncDiscordController() {
+        if (isPollingDiscord) return;
+        isPollingDiscord = true;
+        try {
+            const timerEl = document.getElementById('timerDisplay');
+            const statusPayload = {
+                phase: state.phase,
+                isRunning: state.isRunning,
+                isVideoPlaying: state.isVideoPlaying,
+                timer: timerEl ? timerEl.textContent.trim() : '25:00',
+                track: currentVideoUrl || ''
+            };
+
+            const resp = await fetch('http://127.0.0.1:8585/discord_poll?s=' + encodeURIComponent(JSON.stringify(statusPayload)));
+            if (resp.ok) {
+                const data = await resp.json();
+                if (data && data.commands && data.commands.length > 0) {
+                    for (const cmd of data.commands) {
+                        if (cmd.action === 'toggle_music') {
+                            toggleYtPlayPause();
+                            showToast(state.isVideoPlaying ? "Discord : ▶️ Musique lancée" : "Discord : ⏸️ Musique en pause");
+                        } else if (cmd.action === 'next_music') {
+                            playNextYtVideo();
+                            showToast("Discord : ⏭️ Titre suivant");
+                        } else if (cmd.action === 'toggle_focus') {
+                            togglePlayPause();
+                            showToast(state.isRunning ? "Discord : ⚡ Focus repris" : "Discord : ⏸️ Focus en pause");
+                        } else if (cmd.action === 'add_music' && cmd.url) {
+                            changeYtVideo(cmd.url, true);
+                            showToast("Discord : ➕ Musique ajoutée");
+                        }
+                    }
+                }
+            }
+        } catch(e) {
+            // Serveur distant ou non lancé
+        } finally {
+            isPollingDiscord = false;
+        }
+    }
+    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') { setInterval(syncDiscordController, 1000); }
+
+    /* ==========================================================================
+       REDIMENSIONNEMENT INTERACTIF DES BENTOS (POIGNÉES + SAUVEGARDE AUTO)
+       ========================================================================== */
+    const BENTO_LAYOUT_KEY = 'flocus_bento_layout';
+    let bentoLayout = {};
+    try {
+        bentoLayout = JSON.parse(localStorage.getItem(BENTO_LAYOUT_KEY) || '{}') || {};
+    } catch (e) {
+        bentoLayout = {};
+    }
+
+    function isPortraitBento() {
+        const grid = document.querySelector('.bento-grid');
+        if (!grid) return false;
+        return window.getComputedStyle(grid).display === 'flex';
+    }
+
+    function applyBentoLayout() {
+        const root = document.documentElement;
+        const portrait = isPortraitBento();
+        const timerHero = document.querySelector('.timer-bento-hero');
+
+        if (portrait) {
+            root.style.removeProperty('--bento-left-w');
+            if (timerHero) {
+                timerHero.style.height = (typeof bentoLayout.timerPortraitH === 'number') ? `${bentoLayout.timerPortraitH}px` : '';
+            }
+        } else {
+            if (timerHero) timerHero.style.height = '';
+            if (typeof bentoLayout.leftPct === 'number') {
+                root.style.setProperty('--bento-left-w', `${bentoLayout.leftPct}%`);
+            } else {
+                root.style.removeProperty('--bento-left-w');
+            }
+        }
+
+        if (typeof bentoLayout.statLeftPct === 'number') {
+            root.style.setProperty('--bento-stat-left', `${bentoLayout.statLeftPct}%`);
+        } else {
+            root.style.removeProperty('--bento-stat-left');
+        }
+
+        const statsRow = document.getElementById('bentoStatsRow');
+        if (statsRow) {
+            statsRow.style.height = (typeof bentoLayout.statsH === 'number') ? `${bentoLayout.statsH}px` : '';
+        }
+
+        const cfgTile = document.getElementById('bentoConfigTile');
+        if (cfgTile) {
+            cfgTile.style.height = (typeof bentoLayout.configH === 'number') ? `${bentoLayout.configH}px` : '';
+        }
+    }
+
+    function saveBentoLayout() {
+        localStorage.setItem(BENTO_LAYOUT_KEY, JSON.stringify(bentoLayout));
+    }
+
+    function resetBentoLayout() {
+        bentoLayout = {};
+        localStorage.removeItem(BENTO_LAYOUT_KEY);
+        applyBentoLayout();
+        showToast("↺ Taille des Bentos réinitialisée !");
+    }
+
+    function initBentoResizers() {
+        applyBentoLayout();
+        window.addEventListener('resize', applyBentoLayout);
+
+        function attachDrag(el, getCursor, onMove, onReset) {
+            if (!el) return;
+            el.addEventListener('dblclick', () => {
+                onReset();
+                saveBentoLayout();
+                applyBentoLayout();
+            });
+            el.addEventListener('mousedown', (e) => {
+                e.preventDefault();
+                el.classList.add('dragging');
+                document.body.classList.add('bento-resizing');
+                document.body.style.cursor = typeof getCursor === 'function' ? getCursor() : getCursor;
+
+                const handleMove = (ev) => onMove(ev);
+                const handleUp = () => {
+                    el.classList.remove('dragging');
+                    document.body.classList.remove('bento-resizing');
+                    document.body.style.cursor = '';
+                    saveBentoLayout();
+                    window.removeEventListener('mousemove', handleMove);
+                    window.removeEventListener('mouseup', handleUp);
+                };
+                window.addEventListener('mousemove', handleMove);
+                window.addEventListener('mouseup', handleUp);
+            });
+        }
+
+        // 1. Timer ↔ Colonne droite (Largeur en paysage / Hauteur en portrait)
+        const splitMainV = document.getElementById('split-main-v');
+        const bentoGrid = document.querySelector('.bento-grid');
+        const timerHero = document.querySelector('.timer-bento-hero');
+        attachDrag(
+            splitMainV,
+            () => isPortraitBento() ? 'row-resize' : 'col-resize',
+            (ev) => {
+                if (!bentoGrid) return;
+                if (isPortraitBento()) {
+                    if (!timerHero) return;
+                    const newH = ev.clientY - timerHero.getBoundingClientRect().top;
+                    const maxH = Math.max(420, window.innerHeight * 0.72);
+                    bentoLayout.timerPortraitH = Math.round(Math.max(220, Math.min(maxH, newH)));
+                } else {
+                    const rect = bentoGrid.getBoundingClientRect();
+                    const pct = ((ev.clientX - rect.left) / rect.width) * 100;
+                    bentoLayout.leftPct = Math.round(Math.max(25, Math.min(78, pct)) * 10) / 10;
+                }
+                applyBentoLayout();
+            },
+            () => {
+                if (isPortraitBento()) delete bentoLayout.timerPortraitH;
+                else delete bentoLayout.leftPct;
+            }
+        );
+
+        // 2. Largeur Focus Effectif / Temps Pause
+        const splitStatsV = document.getElementById('split-stats-v');
+        const statsRow = document.getElementById('bentoStatsRow');
+        attachDrag(
+            splitStatsV,
+            'col-resize',
+            (ev) => {
+                if (!statsRow) return;
+                const rect = statsRow.getBoundingClientRect();
+                const pct = ((ev.clientX - rect.left) / rect.width) * 100;
+                bentoLayout.statLeftPct = Math.round(Math.max(25, Math.min(75, pct)) * 10) / 10;
+                applyBentoLayout();
+            },
+            () => { delete bentoLayout.statLeftPct; }
+        );
+
+        // 3. Hauteur tuile Stats
+        const splitRightH1 = document.getElementById('split-right-h1');
+        const rightCol = document.getElementById('rightBentoCol');
+        attachDrag(
+            splitRightH1,
+            'row-resize',
+            (ev) => {
+                if (!statsRow || !rightCol) return;
+                const colRect = rightCol.getBoundingClientRect();
+                const newH = ev.clientY - statsRow.getBoundingClientRect().top;
+                const maxH = Math.max(140, colRect.height * 0.45);
+                bentoLayout.statsH = Math.round(Math.max(64, Math.min(maxH, newH)));
+                applyBentoLayout();
+            },
+            () => { delete bentoLayout.statsH; }
+        );
+
+        // 4. Hauteur tuile Paramètres Pomodoro
+        const splitRightH2 = document.getElementById('split-right-h2');
+        const cfgTile = document.getElementById('bentoConfigTile');
+        attachDrag(
+            splitRightH2,
+            'row-resize',
+            (ev) => {
+                if (!cfgTile || !rightCol) return;
+                const colRect = rightCol.getBoundingClientRect();
+                const newH = ev.clientY - cfgTile.getBoundingClientRect().top;
+                const maxH = Math.max(140, colRect.height * 0.40);
+                bentoLayout.configH = Math.round(Math.max(62, Math.min(maxH, newH)));
+                applyBentoLayout();
+            },
+            () => { delete bentoLayout.configH; }
+        );
+    }
+
+    initBentoResizers();
+
+    updateUI();
+    secondInterval = setInterval(tick, 1000);
+</script>
+
+</body>
+</html>
